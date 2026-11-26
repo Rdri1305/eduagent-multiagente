@@ -1,0 +1,93 @@
+const API_BASE = "/api/v1";
+
+export class ApiError extends Error {
+  constructor(status, errorCode, message) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errorCode = errorCode;
+    this.isNotImplemented = status === 501;
+  }
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    ...options,
+  });
+
+  if (response.status === 501) {
+    throw new ApiError(
+      501,
+      "NOT_IMPLEMENTED",
+      "Módulo aún en desarrollo por el equipo (HTTP 501)."
+    );
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const message =
+      data?.message ||
+      (typeof data?.detail === "string" ? data.detail : null) ||
+      `Error HTTP ${response.status}`;
+    const errorCode = data?.error_code || `HTTP_${response.status}`;
+    throw new ApiError(response.status, errorCode, message);
+  }
+
+  return data;
+}
+
+export function checkHealth() {
+  return request("/health", { method: "GET" });
+}
+
+export function createSession(payload) {
+  return request("/sessions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createExercise(sessionId, payload) {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/exercises`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function submitAttempt(exerciseId, payload) {
+  return request(`/exercises/${encodeURIComponent(exerciseId)}/attempts`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function requestHint(exerciseId) {
+  return request(`/exercises/${encodeURIComponent(exerciseId)}/hints`, {
+    method: "POST",
+  });
+}
+
+export function getAudit(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.session_id) params.set("session_id", filters.session_id);
+  if (filters.status) params.set("status", filters.status);
+  const query = params.toString();
+  return request(`/audit${query ? `?${query}` : ""}`, { method: "GET" });
+}
+
+export function resolveEscalation(exerciseId, payload) {
+  return request(`/audit/escalations/${encodeURIComponent(exerciseId)}/resolve`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

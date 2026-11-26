@@ -1,0 +1,142 @@
+================================================================================
+DETALLE DE LA PARTE 1 (BASE DEL PROYECTO) Y PRUEBAS UNITARIAS
+Proyecto: EduAgent — Grupo 5 | Tema 1
+================================================================================
+
+--------------------------------------------------------------------------------
+1. QUE SE CONSTRUYO EN LA PARTE 1
+--------------------------------------------------------------------------------
+La Parte 1 deja lista toda la infraestructura base para que los demas
+integrantes puedan programar sus subagentes, seguridad y grafo sin tener que
+configurar FastAPI, Pydantic, SQLite ni Gemini desde cero.
+
+A) Configuracion y entorno:
+   - .gitignore        -> Excluye .venv/, .env, *.db, __pycache__/ y caches.
+   - .env.example      -> Plantilla con GEMINI_API_KEY, modelos, timeouts y BD.
+   - requirements.txt  -> Dependencias (FastAPI, Pydantic V2, SQLAlchemy,
+                          google-genai, LangGraph, pytest, httpx, etc.).
+   - pyproject.toml    -> Configura pythonpath=["."] y asyncio para pytest.
+   - README.md         -> Guia rapida de instalacion, arranque y pruebas.
+   - src/config.py     -> Clase Settings (lee .env) + get_settings() cacheado.
+
+B) Contratos Pydantic (src/schemas/) — basados en specs/04-api-openapi.yaml:
+   - common.py         -> Tipos Literal (Difficulty, SessionStatus, ExerciseStatus,
+                          ErrorCategory, TraceStatus) y ErrorResponse.
+   - session.py        -> CreateSessionRequest (default "basico") y SessionResponse.
+   - exercise.py       -> SampleCase (alias "in"), GeneratorInput,
+                          ExerciseInternalSchema (con model_solution),
+                          ExercisePublicSchema (sin model_solution ni critical_cases)
+                          y CreateExerciseRequest.
+   - evaluation.py     -> VerifierInput, RubricBreakdown (50/30/20),
+                          DiagnosticsSchema, EvaluationSchema (con validador RN-03),
+                          SubmitAttemptRequest y AttemptResponse.
+   - feedback.py       -> TutorInput (sin model_solution), FeedbackSchema y HintResponse.
+   - audit.py          -> TeacherResolutionRequest/Response, AuditMetrics,
+                          EscalatedExerciseItem, TraceItem, AuditSummaryResponse.
+
+C) Base de Datos SQLAlchemy + SQLite (src/db/):
+   - database.py       -> Motor SQLite (eduagent.db), SessionLocal, Base,
+                          get_db() (dependencia FastAPI) e init_db().
+   - models.py         -> 8 tablas ORM segun specs/03-dominio.md:
+                          Estudiante, Docente, SesionAprendizaje, Ejercicio,
+                          IntentoEntrega, EvaluacionAnalitica,
+                          FeedbackPedagogico y TrazaAuditoria.
+
+D) Puerto IA y Adaptador Gemini (src/providers/):
+   - base.py           -> Clase abstracta LLMProvider, dataclass LLMResult y
+                          excepcion LLMUpstreamError.
+   - gemini.py         -> GeminiProvider usando google-genai SDK con:
+                          * Salida estructurada JSON (response_mime_type + response_schema).
+                          * Semaforo de concurrencia: MAX_CONCURRENT_LLM = 5.
+                          * Timeout por llamada: 4.0 s.
+                          * Reintentos con backoff exponencial (0.5 s, 1.0 s) ante 429/timeout.
+                          * Fallback automatico a gemini-2.5-flash-lite si persiste el fallo.
+                          * Self-Healing (RN-04): hasta 2 reintentos si falla Pydantic.
+
+E) Servidor FastAPI Base e Interfaz Web Modular (src/main.py, src/api/ y src/static/):
+   - src/main.py             -> Crea app FastAPI, ejecuta init_db() en lifespan,
+                                registra routers /api/v1 y monta StaticFiles en /.
+   - src/api/routes_health.py    -> GET /api/v1/health (OPERATIVO).
+   - src/api/routes_sessions.py  -> Stubs HTTP 501 para Integrante 2.
+   - src/api/routes_exercises.py -> Stubs HTTP 501 para Integrante 5.
+   - src/api/routes_audit.py     -> Stubs HTTP 501 para Integrante 3.
+   - src/static/index.html + css/styles.css -> Interfaz web responsive (Vista Estudiante y Panel Docente).
+   - src/static/js/apiClient.js  -> Cliente fetch para los 7 endpoints con manejo amigable de HTTP 501.
+   - src/static/js/state.js + main.js -> Estado en memoria e inicializacion.
+   - src/static/js/components/   -> 4 modulos: sessionPanel.js, workspacePanel.js,
+                                    feedbackPanel.js y teacherPanel.js.
+
+--------------------------------------------------------------------------------
+2. EN QUE CONSISTE CADA UNA DE LAS 11 PRUEBAS UNITARIAS (tests/)
+--------------------------------------------------------------------------------
+Comando de ejecucion: .\.venv\Scripts\python.exe -m pytest -v
+Resultado verificado: 11 passed.
+
+[Archivo: tests/test_base_api.py]
+1) test_health_endpoint:
+   - Que prueba: Levanta la app FastAPI con TestClient y llama a GET /api/v1/health.
+   - Que verifica: Que responda HTTP 200 con status="ok",
+     primary_model="gemini-2.5-flash" y fallback_model="gemini-2.5-flash-lite".
+
+2) test_static_ui_and_docs_served:
+   - Que prueba: Solicita GET /, GET /js/apiClient.js y GET /docs con TestClient.
+   - Que verifica: Que la interfaz web modular, sus scripts ES Modules y Swagger UI
+     respondan HTTP 200 sin conflictos entre rutas.
+
+[Archivo: tests/test_base_db.py]
+3) test_sqlite_models_crud:
+   - Que prueba: Crea una base SQLite en memoria e inserta en cadena un
+     Estudiante -> SesionAprendizaje -> Ejercicio -> IntentoEntrega ->
+     EvaluacionAnalitica + TrazaAuditoria.
+   - Que verifica: Que las llaves foraneas, relaciones ORM y tipos JSON se
+     guarden y consulten correctamente sin errores de esquema.
+
+[Archivo: tests/test_base_provider.py]
+4) test_gemini_fallback_on_429:
+   - Que prueba: Simula (con un cliente falso, sin gastar API real) que
+     gemini-2.5-flash falla 3 veces seguidas con error "429 RESOURCE_EXHAUSTED".
+   - Que verifica: Que GeminiProvider conmute automaticamente al modelo de
+     respaldo (gemini-2.5-flash-lite), devuelva la respuesta valida y marque
+     used_fallback=True.
+
+5) test_gemini_self_healing_format_retry:
+   - Que prueba: Simula que el modelo responde primero un JSON invalido
+     ({"wrong": "field"}) y en el segundo intento responde el JSON correcto.
+   - Que verifica: Que el mecanismo Self-Healing (RN-04) reintente
+     automaticamente, valide con Pydantic y devuelva format_retries=1.
+
+[Archivo: tests/test_base_schemas.py]
+6) test_sample_case_alias_and_python_name:
+   - Que prueba: Instancia SampleCase tanto usando {"in": ...} como in_=...
+   - Que verifica: Que funcione el alias "in" al recibir JSON y al serializar
+     con by_alias=True.
+
+7) test_exercise_public_hides_model_solution:
+   - Que prueba: Crea un ExerciseInternalSchema y proyecta su version publica
+     ExercisePublicSchema.
+   - Que verifica: Que model_solution y critical_cases NO existan en el JSON
+     publico que recibe el estudiante.
+
+8) test_evaluation_schema_valid_pass_and_fail:
+   - Que prueba: Crea dos EvaluationSchema validos: uno aprobado (score=85.0,
+     is_correct=True) y otro desaprobado (score=60.0, is_correct=False).
+   - Que verifica: Que los calculos de rubrica 50/30/20 y diagnostico sean
+     aceptados cuando cumplen RN-03.
+
+9) test_evaluation_schema_rejects_inconsistent_rn03:
+   - Que prueba: Intenta crear 3 EvaluationSchema invalidos:
+     a) score != suma de rubrica;
+     b) is_correct=True con score < 70;
+     c) is_correct=False con error_category="NONE".
+   - Que verifica: Que Pydantic lance ValidationError y bloquee salidas
+     contradictorias del LLM.
+
+10) test_create_session_default_difficulty:
+    - Que prueba: Crea CreateSessionRequest sin enviar initial_difficulty.
+    - Que verifica: Que asigne "basico" por defecto.
+
+11) test_feedback_schema_valid:
+    - Que prueba: Instancia FeedbackSchema con nivel 1, pregunta socratica,
+      tip y lecturas recomendadas.
+    - Que verifica: Que cumpla las restricciones de longitud minima y campos.
+================================================================================

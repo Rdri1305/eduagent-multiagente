@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduAgent — Apoyo Académico Adaptativo</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">EA</span>
+        <div>
+          <h1>EduAgent</h1>
+          <p class="subtitle">Sistema Multiagente · Curso Piloto: Estructuras de Datos</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="health-pill" class="health-pill health-loading">
+          <span class="dot"></span>
+          <span id="health-text">Conectando con API...</span>
+        </div>
+
+        <nav class="tabs" aria-label="Vistas principales">
+          <button type="button" class="tab-btn active" data-tab="student">Vista Estudiante</button>
+          <button type="button" class="tab-btn" data-tab="teacher">Panel Docente</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="global-toast" class="toast hidden" role="alert"></div>
+
+    <section id="view-student" class="tab-view active">
+      <div class="student-grid">
+        <aside class="col-left">
+          <div id="session-panel"></div>
+        </aside>
+        <div class="col-right">
+          <div id="workspace-panel"></div>
+          <div id="feedback-panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-teacher" class="tab-view">
+      <div id="teacher-panel"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

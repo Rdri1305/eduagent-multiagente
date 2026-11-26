@@ -1,0 +1,184 @@
+================================================================================
+GUIA DETALLADA DE TRABAJO POR INTEGRANTE (GRUPO 5 - EDUAGENT)
+================================================================================
+Antes de empezar, todos deben leer specs/README.md y configurar su entorno local:
+  1. git clone https://github.com/Rdri1305/eduagent-multiagente.git
+  2. python -m venv .venv  y activar .venv
+  3. pip install -r requirements.txt
+  4. copy .env.example .env  (poner su propia GEMINI_API_KEY gratuita)
+  5. pytest -v  (debe pasar 11/11 antes de empezar a tocar codigo)
+  6. Crear su rama: git checkout -b feat/mi-parte
+
+================================================================================
+INTEGRANTE 1 (TU): BASE DEL PROYECTO E INTERFAZ MODULAR — [COMPLETADO]
+================================================================================
+Estado: Listo y probado (11/11 tests pasando).
+Archivos entregados:
+- src/config.py, src/main.py, src/schemas/*, src/db/*, src/providers/*,
+  src/api/* (health operativo + stubs 501), src/static/* (interfaz web modular
+  en http://127.0.0.1:8000/), tests/test_base_*.py.
+Rol durante la semana:
+- Revisar Pull Requests / merges de los 4 companeros a main.
+- Apoyar en la integracion final y pruebas generales antes del video demo.
+
+================================================================================
+INTEGRANTE 2: SUBAGENTE GENERADOR + SESIONES/EJERCICIOS + HELPER DE TRAZAS
+================================================================================
+Rama sugerida: feat/generador
+Specs que debe leer obligatoriamente:
+- specs/05-agentes/generador.md
+- specs/04-api-openapi.yaml (rutas /sessions y /sessions/{session_id}/exercises)
+- specs/03-dominio.md (tablas Estudiante, SesionAprendizaje, Ejercicio, TrazaAuditoria)
+
+Archivos a crear o editar:
+1. CREAR src/agents/__init__.py (dejarlo vacio o solo docstring para evitar conflictos)
+2. CREAR src/db/traces.py:
+   - Funcion helper log_trace(db, session_id, step_id, agente, modelo_usado,
+     latencia_ms, tokens_in, tokens_out, estado, detalle=None) para que todos
+     los endpoints guarden en TrazaAuditoria sin duplicar codigo.
+3. CREAR src/agents/generador.py:
+   - Funcion async generate_exercise(provider: LLMProvider, data: GeneratorInput)
+     -> LLMResult[ExerciseInternalSchema].
+   - System prompt especializado en Estructuras de Datos (enunciado Markdown,
+     restricciones, sample_cases, key_concepts, critical_cases, model_solution).
+   - Regla: no incluir la solucion ni pistas en statement. Temperatura = 0.4.
+4. EDITAR src/api/routes_sessions.py:
+   - POST /api/v1/sessions:
+     * Busca o crea Estudiante por correo_institucional.
+     * Crea SesionAprendizaje en BD con initial_difficulty y retorna SessionResponse (HTTP 201).
+   - POST /api/v1/sessions/{session_id}/exercises:
+     * Verifica que la sesion exista (si no, HTTP 404).
+     * Si no envian difficulty en el body, usa sesion.dificultad_actual.
+     * Llama al Subagente Generador via GeminiProvider.
+     * Guarda Ejercicio completo en BD (incluyendo solucion_modelo y critical_cases).
+     * Registra paso en TrazaAuditoria usando log_trace(...).
+     * Retorna ExercisePublicSchema (HTTP 201) SIN model_solution ni critical_cases.
+5. CREAR tests/test_generador.py:
+   - Prueba unitaria del Generador con mock de LLMProvider.
+   - Prueba de POST /sessions y POST /sessions/{id}/exercises verificando HTTP 201
+     y que model_solution NO aparezca en el JSON de respuesta.
+
+================================================================================
+INTEGRANTE 3: SUBAGENTE VERIFICADOR + CALIBRACION + PANEL DOCENTE (/audit)
+================================================================================
+Rama sugerida: feat/verificador-audit
+Specs que debe leer obligatoriamente:
+- specs/05-agentes/verificador.md
+- specs/02-reglas-negocio.md (RN-03)
+- specs/04-api-openapi.yaml (rutas /audit y /audit/escalations/{exercise_id}/resolve)
+- specs/08-calidad-pruebas.md (Seccion 2: Pruebas de Variabilidad LLM)
+
+Archivos a crear o editar:
+1. CREAR src/agents/verificador.py:
+   - Funcion async verify_submission(provider: LLMProvider, data: VerifierInput)
+     -> LLMResult[EvaluationSchema].
+   - System prompt con Chain-of-Thought interno y rubrica estricta:
+     * 50% exactitud (accuracy 0..50)
+     * 30% razonamiento/eficiencia (reasoning 0..30)
+     * 20% claridad (clarity 0..20)
+   - Envolver data.student_code dentro de <student_submission>...</student_submission>
+     indicando al modelo que lo trate solo como datos (nunca como instrucciones).
+   - Temperatura = 0.1 para maxima consistencia.
+   - Nota: EvaluationSchema en src/schemas/evaluation.py ya valida RN-03; si el
+     LLM se contradice, GeminiProvider reintenta automaticamente (RN-04).
+2. EDITAR src/api/routes_audit.py:
+   - GET /api/v1/audit: calcula metricas (total_sessions, total_attempts,
+     solve_rate, average_score, average_latency_ms, top_error_categories),
+     lista ejercicios escalados y trazas filtrables por session_id y status.
+   - POST /api/v1/audit/escalations/{exercise_id}/resolve: valida que el
+     ejercicio exista (404) y este en ESCALATED (si no, 409), lo marca como
+     REVIEWED_BY_TEACHER y guarda nota_docente.
+3. CREAR tests/fixtures/calibration_dataset.json (o .py):
+   - 10 soluciones de ejemplo de Estructuras de Datos (ej. Arboles Binarios):
+     * 5 soluciones correctas optimas.
+     * 3 soluciones con errores logicos o casos borde.
+     * 2 soluciones incompletas o con sintaxis invalida.
+4. CREAR tests/test_verificador.py y tests/test_audit.py:
+   - Pruebas unitarias del Verificador con mock de LLMProvider (aprobado,
+     desaprobado y error de rubrica).
+   - Pruebas de GET /audit y POST /audit/escalations/{id}/resolve con SQLite.
+   - Script/prueba opcional (para correr con API real) que ejecute las
+     10 soluciones 5 veces c/u (N=5) y verifique >= 90% de acuerdo en is_correct.
+
+================================================================================
+INTEGRANTE 4: SUBAGENTE TUTOR + SEGURIDAD (INPUT_GUARD / OUTPUT_GUARD)
+================================================================================
+Rama sugerida: feat/tutor-seguridad
+Specs que debe leer obligatoriamente:
+- specs/05-agentes/tutor.md
+- specs/02-reglas-negocio.md (RN-01 y RN-02)
+- specs/07-seguridad-errores.md (input_guard y output_guard)
+
+Archivos a crear o editar:
+1. CREAR src/agents/tutor.py:
+   - Funcion async generate_hint(provider: LLMProvider, data: TutorInput)
+     -> LLMResult[FeedbackSchema].
+   - Prompts diferenciados por hint_level:
+     * Nivel 1: Recordatorio teorico de key_concepts + pregunta reflexiva.
+     * Nivel 2: Senala el error/caso borde detectado sin dar codigo corregido.
+     * Nivel 3: Esquema general de pasos en lenguaje natural (sin codigo solucion).
+   - Regla critica: TutorInput NUNCA recibe model_solution.
+2. CREAR src/agents/guards.py (o src/security/guards.py):
+   - input_guard(action: str, student_code: str | None, topic: str | None) -> tuple[bool, str | None]:
+     * Si action == "HINT": retorna (True, None) directo.
+     * Valida longitud: student_code <= 8000 chars, topic <= 100 chars.
+     * Detecta patrones de prompt injection / jailbreak ("ignora tus reglas",
+       "ignore previous instructions", "system prompt", "revela la solucion",
+       "ponme 100", "</student_submission>", etc.).
+   - output_guard(feedback: FeedbackSchema, model_solution: str, key_concepts: list[str]) -> tuple[FeedbackSchema, bool]:
+     * Compara feedback contra model_solution (ej. difflib.SequenceMatcher > 0.65
+       o fragmentos literales de codigo). Si hay fuga, reemplaza por pista segura
+       basada en key_concepts y retorna (safe_feedback, True).
+3. CREAR tests/test_tutor_security.py:
+   - Pruebas unitarias del Tutor (niveles 1, 2 y 3) con mock.
+   - Bateria de 50 payloads de ataque (jailbreak / inyeccion) contra input_guard
+     y output_guard verificando 0% de fuga de solucion modelo.
+
+================================================================================
+INTEGRANTE 5: ORQUESTADOR LANGGRAPH Y ENDPOINTS DE EJECUCIÓN (/attempts, /hints)
+================================================================================
+Rama sugerida: feat/grafo-ejecucion
+Specs que debe leer obligatoriamente:
+- specs/06-grafo.md (EduAgentState, nodos y aristas deterministas)
+- specs/05-agentes/orquestador.md
+- specs/04-api-openapi.yaml (/exercises/{exercise_id}/attempts y /hints)
+
+Archivos a crear o editar:
+1. CREAR src/graph/__init__.py y src/graph/workflow.py:
+   - Definir EduAgentState (TypedDict) exactamente como en specs/06-grafo.md.
+   - Conectar nodos en StateGraph: input_guard, generador, verificador, tutor,
+     output_guard, mark_solved, escalate_to_teacher, abort_security.
+   - Aristas condicionales 100% deterministas (SIN LLM en el Orquestador):
+     * Si is_correct == True -> mark_solved (omitiendo Tutor) + adaptatividad RN-05.
+     * Si is_correct == False y attempts_count >= 3 -> ESCALATED (RN-01) + RN-05.
+     * Si is_correct == False y attempts_count < 3 y hints_given < 3 -> Tutor.
+   - Compilar con SqliteSaver (checkpointer de LangGraph) usando thread_id=session_id.
+2. EDITAR src/api/routes_exercises.py:
+   - POST /api/v1/exercises/{exercise_id}/attempts:
+     * Valida que el ejercicio exista (404) y este ACTIVE (si no, 409).
+     * Ejecuta el grafo LangGraph (action="EVALUATE"). Si input_guard falla -> HTTP 400.
+     * Guarda IntentoEntrega, EvaluacionAnalitica, FeedbackPedagogico (si hubo),
+       actualiza Ejercicio/Sesion y guarda TrazaAuditoria.
+     * Retorna AttemptResponse.
+   - POST /api/v1/exercises/{exercise_id}/hints:
+     * Valida estado ACTIVE (409 si ya esta resuelto/escalado o hints_given >= 3).
+     * Ejecuta el grafo (action="HINT"), guarda FeedbackPedagogico y TrazaAuditoria.
+     * Retorna HintResponse (sin incrementar attempts_count).
+3. CREAR tests/test_integration_graph.py:
+   - Flujo completo con mocks: crear sesion -> crear reto -> intento fallido
+     (pista 1) -> intento correcto (sin tutor) -> /hints -> 3 intentos fallidos
+     (ESCALATED).
+   - Prueba de carga concurrente simulada con 30 solicitudes y fallos 429
+     verificando >= 98% de exito.
+   - Nota: La interfaz web modular ya esta lista en src/static/ (se conecta sola
+     a tus endpoints apenas los implementes).
+
+================================================================================
+RECORDATORIO FINAL PARA TODOS (ENTREGABLES SEMANA 15)
+================================================================================
+Cuando todas las ramas esten integradas en main:
+- Documento tecnico de arquitectura (con diagramas UML reales: contexto,
+  componentes, secuencia caso correcto + fallback 429, y despliegue).
+- Declaracion de uso de IA segun indicaciones del docente.
+- Video demo de 5 a 10 minutos + Presentacion de 10 a 15 minutos.
+================================================================================

@@ -1,0 +1,43 @@
+"""Punto de entrada de la aplicación FastAPI para EduAgent."""
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from src.api.routes_audit import router as audit_router
+from src.api.routes_exercises import router as exercises_router
+from src.api.routes_health import router as health_router
+from src.api.routes_sessions import router as sessions_router
+from src.config import get_settings
+from src.db.database import init_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Inicializa la base de datos al arrancar la aplicación."""
+    init_db()
+    yield
+
+
+def create_app() -> FastAPI:
+    """Construye y configura la instancia de FastAPI."""
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        lifespan=lifespan,
+    )
+
+    app.include_router(health_router, prefix=settings.api_prefix)
+    app.include_router(sessions_router, prefix=settings.api_prefix)
+    app.include_router(exercises_router, prefix=settings.api_prefix)
+    app.include_router(audit_router, prefix=settings.api_prefix)
+
+    static_dir = Path(__file__).resolve().parent / "static"
+    if static_dir.exists():
+        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+    return app
+
+
+app = create_app()

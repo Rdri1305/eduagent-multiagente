@@ -1,0 +1,209 @@
+================================================================================
+RESUMEN GENERAL DEL PROYECTO: EDUAGENT (GRUPO 5 - TEMA 1)
+Sistema Multiagente de Apoyo Academico Adaptativo
+================================================================================
+Curso: Arquitectura y Evolucion de Software (2026-25)
+Curso Piloto del Prototipo: Estructuras de Datos
+Enfoque de Desarrollo: Spec-Driven Development (SDD)
+
+--------------------------------------------------------------------------------
+1. QUE TENEMOS HECHO EN EL REPOSITORIO HASTA AHORA
+--------------------------------------------------------------------------------
+1) Presentacion de Entrega 1 (Semana 13) corregida:
+   - EduAgent_Propuesta_Semana13_Grupo5_corregido.pptx
+
+2) Especificacion Tecnica Completa (carpeta specs/ - Unica Fuente de Verdad):
+   - specs/README.md                    -> Indice general y reparto entre 5 integrantes
+   - specs/00-vision.md                 -> Problema, objetivos, alcance y limitaciones
+   - specs/01-historias-usuario.md      -> HU-01 a HU-08 con criterios Dado/Cuando/Entonces
+   - specs/02-reglas-negocio.md         -> RN-01 a RN-05 ya cerradas y consistentes
+   - specs/03-dominio.md                -> Entidades, relaciones y tablas SQLAlchemy
+   - specs/04-api-openapi.yaml          -> Contrato OpenAPI 3.1 validado (YAML OK)
+   - specs/05-agentes/orquestador.md    -> Rol, flujo y manejo de fallos del Orquestador
+   - specs/05-agentes/generador.md      -> Contrato de entrada/salida del Generador
+   - specs/05-agentes/verificador.md    -> Contrato de entrada/salida y rubrica del Verificador
+   - specs/05-agentes/tutor.md          -> Contrato de entrada/salida y aislamiento del Tutor
+   - specs/06-grafo.md                  -> Estado EduAgentState, nodos y transiciones LangGraph
+   - specs/07-seguridad-errores.md      -> Guards, 429, timeouts, reintentos y trazabilidad
+   - specs/08-calidad-pruebas.md        -> Escenarios SEI, plan de pruebas y matriz R1-R10
+   - specs/09-decisiones.md             -> 5 ADRs (alternativas evaluadas y justificacion)
+
+3) Base del Proyecto e Interfaz Modular (Parte 1 - COMPLETADA y probada con 11/11 pruebas):
+   - src/config.py                      -> Configuracion centralizada (.env / Settings)
+   - src/schemas/                       -> Contratos Pydantic V2 (common, session, exercise, evaluation, feedback, audit)
+   - src/db/                            -> Modelos SQLAlchemy + SQLite (8 tablas de dominio)
+   - src/providers/                     -> Puerto LLMProvider + GeminiProvider (semaforo 5, timeout 4.0s, backoff 429, fallback Flash-Lite y Self-Healing)
+   - src/api/ + src/main.py             -> FastAPI base con GET /api/v1/health operativo, stubs 501 y StaticFiles en /
+   - src/static/                        -> Interfaz web modular (HTML/CSS/JS ES Modules) conectada a /api/v1
+   - tests/                             -> 11 pruebas unitarias base pasando (schemas, db, provider, api y UI)
+   - requirements.txt, pyproject.toml, .env.example, .gitignore, README.md
+
+--------------------------------------------------------------------------------
+2. ARQUITECTURA Y AGENTES DEFINIDOS
+--------------------------------------------------------------------------------
+Patrones principales:
+- Mediator / State Machine (Orquestador centraliza toda la comunicacion).
+- Arquitectura Hexagonal / Puertos y Adaptadores (puerto LLMProvider intercambiable).
+- Spec-Driven Development & Harness (contratos Pydantic V2 + OpenAPI).
+
+Agente Principal y Subagentes:
+1. Agente Principal (Orquestador - LangGraph StateGraph):
+   - Es 100% determinista (NO usa LLM para decidir rutas).
+   - Coordina el flujo mediante reglas sobre el estado compartido (EduAgentState).
+   - Controla concurrencia (semaforo MAX_CONCURRENT_LLM = 5), validacion Pydantic,
+     reintentos de formato, guards de seguridad y registro en TrazaAuditoria.
+
+2. Subagente 1: Generador de Retos:
+   - Entrada: topic, difficulty (basico | intermedio | avanzado), course.
+   - Salida interna (ExerciseInternalSchema): enunciado Markdown, constraints,
+     sample_cases, key_concepts, critical_cases y model_solution.
+   - Regla: model_solution y critical_cases son INTERNOS; nunca llegan al cliente.
+
+3. Subagente 2: Verificador Logico:
+   - Analiza el codigo/pseudocodigo del estudiante SIN ejecutarlo (limitacion
+     declarada: syntax_valid y detected_complexity son estimaciones del LLM).
+   - Usa Chain-of-Thought interno y temperatura baja (0.1).
+   - Salida (EvaluationSchema): is_correct, score (0-100), rubrica desglosada,
+     syntax_valid, diagnostics (summary y failed_edge_cases), detected_complexity
+     y error_category.
+
+4. Subagente 3: Tutor Guia (Socratico):
+   - Entrega pistas graduales (nivel 1, 2 o 3) con socratic_question,
+     pedagogical_tip y recommended_readings.
+   - AISLAMIENTO CRITICO: NUNCA recibe model_solution ni critical_cases. Solo
+     recibe el diagnostico del Verificador y key_concepts.
+
+--------------------------------------------------------------------------------
+3. STACK TECNOLOGICO Y MODELOS DE IA
+--------------------------------------------------------------------------------
+- Lenguaje y Framework Web: Python 3.11 + FastAPI + Pydantic V2.
+- Orquestacion de Agentes: LangGraph (StateGraph + Checkpointing con SqliteSaver).
+- Base de Datos (MVP): SQLite con SQLAlchemy ORM + Alembic (migrable a PostgreSQL).
+- Proveedor IA (Puerto LLMProvider):
+  * Principal: gemini-2.5-flash (salida estructurada con response_mime_type y response_schema).
+  * Respaldo automatico (HTTP 429 / timeout): gemini-2.5-flash-lite.
+  * Alternativa local intercambiable: Ollama.
+- Seguridad en transporte y secretos: TLS (HTTPS) y API keys en variables de entorno (.env).
+- Cliente MVP: Interfaz web minima o CLI conectada a la API REST.
+
+--------------------------------------------------------------------------------
+4. REGLAS DE NEGOCIO CERRADAS (RN-01 A RN-05)
+--------------------------------------------------------------------------------
+- RN-01 (Anti-Solucion y Escalamiento Humano):
+  Nunca se revela model_solution. Maximo MAX_ATTEMPTS = 3 intentos y MAX_HINTS = 3
+  pistas. Si el estudiante llega a attempts_count >= 3 con is_correct == false
+  (haya o no pedido todas las pistas), el ejercicio pasa a estado ESCALATED y se
+  deriva al docente (aprobacion/intervencion humana).
+
+- RN-02 (Escalamiento Estricto de Pistas):
+  Contador unico hints_given (0..3). Cada intento fallido o llamada a /hints
+  sube 1 nivel sin saltar pasos:
+  * Nivel 1: Recordatorio teorico del concepto clave.
+  * Nivel 2: Senalamiento del punto critico o error detectado.
+  * Nivel 3: Esquema general de pasos (sin codigo solucion completo).
+
+- RN-03 (Rubrica Analitica 50/30/20 y Umbral):
+  * Exactitud (accuracy): 0..50
+  * Razonamiento y eficiencia (reasoning): 0..30
+  * Claridad (clarity): 0..20
+  * Invariante: score = accuracy + reasoning + clarity.
+  * Aprobacion: is_correct == true solo si score >= 70.0, syntax_valid == true
+    y failed_edge_cases esta vacio. Si is_correct == false, error_category != "NONE".
+
+- RN-04 (Contrato Estructurado / Self-Healing):
+  Toda salida de subagente se valida con Pydantic V2. Si falla el esquema, el
+  Orquestador reintenta automaticamente hasta MAX_FORMAT_RETRIES = 2 enviando el
+  error de validacion. Si persiste, retorna HTTP 503 controlado.
+
+- RN-05 (Adaptatividad de Dificultad):
+  * Sube dificultad: si aprueba con score >= 80.0 en <= 2 intentos.
+  * Baja dificultad: si el ejercicio se escala al docente (ESCALATED).
+  * Se mantiene: en cualquier otro caso.
+
+--------------------------------------------------------------------------------
+5. ENDPOINTS REST DEFINIDOS (specs/04-api-openapi.yaml)
+--------------------------------------------------------------------------------
+Base URL local: http://localhost:8000/api/v1
+
+- GET  /health                                  -> Estado del servicio y modelos
+- POST /sessions                                -> Iniciar sesion de aprendizaje
+- POST /sessions/{session_id}/exercises         -> Solicitar ejercicio (sin model_solution)
+- POST /exercises/{exercise_id}/attempts        -> Enviar codigo para evaluar (+ pista o escalado)
+- POST /exercises/{exercise_id}/hints           -> Pedir pista sin gastar intento
+- GET  /audit                                   -> Panel docente: metricas, trazas y escalados
+- POST /audit/escalations/{exercise_id}/resolve -> Revision/resolucion humana del docente
+
+--------------------------------------------------------------------------------
+6. SEGURIDAD, RESILIENCIA Y TRAZABILIDAD
+--------------------------------------------------------------------------------
+- input_guard (nodo determinista):
+  * Limite de longitud: student_code <= 8000 caracteres, topic <= 100.
+  * Bloquea patrones de prompt injection / jailbreak con HTTP 400 (INPUT_REJECTED_SECURITY).
+  * Delimita el codigo como dato: <student_submission>...</student_submission>.
+  * En accion HINT omite validacion de codigo/topic y pasa directo.
+
+- output_guard (nodo determinista dentro del Orquestador):
+  * Verifica que la respuesta del Tutor no filtre model_solution ni bloques de codigo solucion.
+
+- Resiliencia ante fallos:
+  * Semaforo de concurrencia: MAX_CONCURRENT_LLM = 5.
+  * Timeout duro por llamada LLM: 4.0 s (meta operativa ~1.5-2.0 s para cumplir P90 < 5.0 s).
+  * Ante HTTP 429 o timeout: backoff exponencial + conmutacion a gemini-2.5-flash-lite.
+
+- Trazabilidad:
+  * Cada paso del grafo guarda un registro en TrazaAuditoria (session_id, step_id,
+    agente, modelo_usado, latencia_ms, tokens_entrada, tokens_salida, estado, timestamp).
+
+--------------------------------------------------------------------------------
+7. CALIDAD (4 ESCENARIOS SEI) Y PLAN DE PRUEBAS
+--------------------------------------------------------------------------------
+1. Modificabilidad (RNF-02): Agregar un nuevo subagente en < 2 horas sin alterar los demas.
+2. Confiabilidad (RNF-03): >= 98% de exito ante HTTP 429 en carga simulada de 30 alumnos.
+3. Rendimiento (RNF-01): Tiempo de respuesta total < 5.0 segundos (P90) en carga regular.
+4. Seguridad (RNF-04): 0% de fuga de solucion modelo en 50 pruebas de ataque (jailbreak).
+
+Pruebas planificadas:
+- Unitarias: esquemas Pydantic, rubrica 50/30/20, transiciones RN-01/02/05, 50 ataques a guards.
+- Integracion: flujo completo de endpoints con mocks de LLMProvider, simulacion 429 y 30 hilos.
+- Variabilidad LLM: 10 soluciones de ejemplo evaluadas 5 veces c/u (temp 0.1), meta >= 90% acuerdo.
+
+--------------------------------------------------------------------------------
+8. REPARTO DEL TRABAJO ENTRE LOS 5 INTEGRANTES
+--------------------------------------------------------------------------------
+1. Integrante 1 (COMPLETADO - Base del Proyecto e Interfaz Modular): Estructura
+   Python, configuracion, contratos Pydantic (src/schemas/), modelos
+   SQLAlchemy/SQLite (src/db/), puerto LLMProvider + GeminiProvider (semaforo,
+   timeout, fallback 429, Self-Healing), skeleton FastAPI (GET /health),
+   interfaz web modular en src/static/ (http://127.0.0.1:8000/) y 11 pruebas base.
+2. Integrante 2 (Generador + Sesiones/Retos + Helper Trazas): Subagente Generador
+   (05-agentes/generador.md), helper src/db/traces.py (TrazaAuditoria),
+   endpoints POST /sessions y POST /sessions/{id}/exercises (sin exponer
+   model_solution) y sus pruebas unitarias.
+3. Integrante 3 (Verificador + Calibracion + Panel Docente): Subagente
+   Verificador Chain-of-Thought (05-agentes/verificador.md), rubrica 50/30/20,
+   dataset de 10 soluciones + variabilidad (N=5, temp 0.1), endpoints
+   GET /audit y POST /audit/escalations/{id}/resolve y sus pruebas.
+4. Integrante 4 (Tutor + Seguridad): Subagente Tutor niveles 1-3
+   (05-agentes/tutor.md), input_guard y output_guard (07-seguridad-errores.md) y
+   bateria de 50 ataques jailbreak (0% fuga).
+5. Integrante 5 (Orquestador LangGraph + /attempts y /hints): StateGraph en
+   LangGraph (06-grafo.md, RN-01/02/05, SqliteSaver), endpoints POST /attempts
+   y POST /hints, y pruebas de integracion/carga (429 y 30 hilos).
+
+--------------------------------------------------------------------------------
+9. QUE FALTA POR HACER HACIA LA ENTREGA FINAL (SEMANA 15)
+--------------------------------------------------------------------------------
+[x] Crear estructura de codigo Python (src/, tests/, requirements.txt, .env.example).
+[x] Implementar modelos de BD (SQLAlchemy) y contratos Pydantic segun specs/.
+[x] Implementar adaptador Gemini (LLMProvider) con semaforo, fallback 429 y Self-Healing.
+[x] Implementar FastAPI base (GET /health, stubs 501), interfaz web modular (src/static/) y pruebas unitarias base (11/11).
+[x] Preparar manual inicial de instalacion y ejecucion (README.md del repo).
+[ ] Implementar Subagentes Generador, Verificador y Tutor, mas guards (input_guard / output_guard).
+[ ] Implementar StateGraph en LangGraph (06-grafo.md) con checkpointer SqliteSaver.
+[ ] Implementar endpoints REST restantes (/sessions, /exercises, /attempts, /hints, /audit).
+[ ] Ejecutar pruebas completas de integracion, carga simulada (30 hilos / 429), seguridad (50 ataques) y variabilidad LLM (N=5).
+[ ] Redactar documento tecnico de arquitectura (con diagramas UML reales: contexto,
+    componentes, secuencia con caso correcto y fallback 429, y despliegue) y ampliar manual de uso si hace falta.
+[ ] Declarar uso de IA segun indicaciones del docente.
+[ ] Grabar video demo (5-10 min) y preparar presentacion final (10-15 min).
+================================================================================

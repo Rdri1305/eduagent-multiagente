@@ -1,0 +1,556 @@
+openapi: 3.1.0
+info:
+  title: EduAgent API
+  version: 1.0.0
+  description: >
+    API REST para EduAgent: Sistema Multiagente de Apoyo Académico Adaptativo
+    (Curso Piloto: Estructuras de Datos). Única fuente de verdad para FastAPI y clientes.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Servidor local MVP
+
+tags:
+  - name: Health
+  - name: Sessions
+  - name: Exercises
+  - name: Audit
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Estado del servicio y conectividad
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  primary_model:
+                    type: string
+                    example: gemini-2.5-flash
+                  fallback_model:
+                    type: string
+                    example: gemini-2.5-flash-lite
+
+  /sessions:
+    post:
+      tags: [Sessions]
+      summary: Iniciar una nueva sesión de aprendizaje (CU-01)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Sesión creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /sessions/{session_id}/exercises:
+    post:
+      tags: [Exercises]
+      summary: Solicitar un ejercicio parametrizado o adaptativo (CU-01)
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExerciseRequest"
+      responses:
+        "201":
+          description: Ejercicio público generado (sin model_solution ni critical_cases)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExercisePublicSchema"
+        "400":
+          $ref: "#/components/responses/SecurityError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "503":
+          $ref: "#/components/responses/UpstreamError"
+
+  /exercises/{exercise_id}/attempts:
+    post:
+      tags: [Exercises]
+      summary: Enviar solución de código/pseudocódigo para evaluación (CU-02)
+      parameters:
+        - name: exercise_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitAttemptRequest"
+      responses:
+        "200":
+          description: Evaluación analítica y, si corresponde, pista o escalamiento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptResponse"
+        "400":
+          $ref: "#/components/responses/SecurityError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: Ejercicio ya resuelto o escalado al docente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/UpstreamError"
+
+  /exercises/{exercise_id}/hints:
+    post:
+      tags: [Exercises]
+      summary: Solicitar una pista pedagógica sin consumir intento (CU-03)
+      parameters:
+        - name: exercise_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pista pedagógica del siguiente nivel (1, 2 o 3)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HintResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: Se agotaron las 3 pistas o el ejercicio ya no está activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/UpstreamError"
+
+  /audit:
+    get:
+      tags: [Audit]
+      summary: Consultar métricas, trazas y casos escalados para el docente (CU-04 / CU-05)
+      parameters:
+        - name: session_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ACTIVE, SOLVED, ESCALATED, REVIEWED_BY_TEACHER]
+      responses:
+        "200":
+          description: Resumen de auditoría, trazas y ejercicios escalados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditSummaryResponse"
+
+  /audit/escalations/{exercise_id}/resolve:
+    post:
+      tags: [Audit]
+      summary: Aprobación y retroalimentación humana del docente sobre un caso escalado (CU-05)
+      parameters:
+        - name: exercise_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherResolutionRequest"
+      responses:
+        "200":
+          description: Caso marcado como revisado por el docente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exercise_id:
+                    type: string
+                  status:
+                    type: string
+                    example: REVIEWED_BY_TEACHER
+                  teacher_note:
+                    type: string
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: El ejercicio no está en estado ESCALATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  responses:
+    ValidationError:
+      description: Error de validación de entrada
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    SecurityError:
+      description: Entrada bloqueada por input_guard (posible prompt injection o exceso de tamaño)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UpstreamError:
+      description: Fallo de proveedor IA tras reintentos y modelo de respaldo
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    Difficulty:
+      type: string
+      enum: [basico, intermedio, avanzado]
+
+    ExerciseStatus:
+      type: string
+      enum: [ACTIVE, SOLVED, ESCALATED, REVIEWED_BY_TEACHER]
+
+    SampleCase:
+      type: object
+      required: [in, out]
+      properties:
+        in:
+          type: string
+          example: "[2,1,3]"
+        out:
+          type: string
+          example: "true"
+
+    CreateSessionRequest:
+      type: object
+      required: [student_name, student_email]
+      properties:
+        student_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        student_email:
+          type: string
+          format: email
+        initial_difficulty:
+          $ref: "#/components/schemas/Difficulty"
+          default: basico
+
+    SessionResponse:
+      type: object
+      required: [session_id, student_id, course, current_difficulty, status, started_at]
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        student_id:
+          type: string
+          format: uuid
+        course:
+          type: string
+          example: "Estructuras de Datos"
+        current_difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        status:
+          type: string
+          enum: [ACTIVE, FINISHED]
+        started_at:
+          type: string
+          format: date-time
+
+    CreateExerciseRequest:
+      type: object
+      required: [topic]
+      properties:
+        topic:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: "Arboles Binarios"
+        difficulty:
+          $ref: "#/components/schemas/Difficulty"
+          description: Si se omite, se usa current_difficulty de la sesión.
+
+    ExercisePublicSchema:
+      type: object
+      required:
+        - exercise_id
+        - session_id
+        - topic
+        - difficulty
+        - statement
+        - constraints
+        - sample_cases
+        - status
+        - hints_given
+        - attempts_count
+      properties:
+        exercise_id:
+          type: string
+          example: "EX-TREE-01"
+        session_id:
+          type: string
+          format: uuid
+        topic:
+          type: string
+        difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        statement:
+          type: string
+        constraints:
+          type: array
+          items:
+            type: string
+        sample_cases:
+          type: array
+          items:
+            $ref: "#/components/schemas/SampleCase"
+        status:
+          $ref: "#/components/schemas/ExerciseStatus"
+        hints_given:
+          type: integer
+          minimum: 0
+          maximum: 3
+        attempts_count:
+          type: integer
+          minimum: 0
+          maximum: 3
+
+    SubmitAttemptRequest:
+      type: object
+      required: [source_code]
+      properties:
+        source_code:
+          type: string
+          minLength: 1
+          maxLength: 8000
+
+    RubricBreakdown:
+      type: object
+      required: [accuracy, reasoning, clarity]
+      properties:
+        accuracy:
+          type: number
+          minimum: 0
+          maximum: 50
+        reasoning:
+          type: number
+          minimum: 0
+          maximum: 30
+        clarity:
+          type: number
+          minimum: 0
+          maximum: 20
+
+    DiagnosticsSchema:
+      type: object
+      required: [summary, failed_edge_cases]
+      properties:
+        summary:
+          type: string
+        failed_edge_cases:
+          type: array
+          items:
+            type: string
+
+    EvaluationSchema:
+      type: object
+      required:
+        - is_correct
+        - score
+        - rubric
+        - syntax_valid
+        - diagnostics
+        - detected_complexity
+        - error_category
+      properties:
+        is_correct:
+          type: boolean
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        rubric:
+          $ref: "#/components/schemas/RubricBreakdown"
+        syntax_valid:
+          type: boolean
+        diagnostics:
+          $ref: "#/components/schemas/DiagnosticsSchema"
+        detected_complexity:
+          type: string
+          example: "O(N^2)"
+        error_category:
+          type: string
+          enum: [NONE, SYNTAX_ERROR, LOGIC_BOUNDARY, COMPLEXITY_SUBOPTIMAL, INCOMPLETE_SOLUTION]
+
+    FeedbackSchema:
+      type: object
+      required: [hint_level, socratic_question, pedagogical_tip, recommended_readings]
+      properties:
+        hint_level:
+          type: integer
+          enum: [1, 2, 3]
+        socratic_question:
+          type: string
+        pedagogical_tip:
+          type: string
+        recommended_readings:
+          type: array
+          items:
+            type: string
+
+    AttemptResponse:
+      type: object
+      required: [attempt_number, exercise_status, evaluation, next_recommended_difficulty, escalated_to_teacher]
+      properties:
+        attempt_number:
+          type: integer
+          minimum: 1
+          maximum: 3
+        exercise_status:
+          $ref: "#/components/schemas/ExerciseStatus"
+        evaluation:
+          $ref: "#/components/schemas/EvaluationSchema"
+        feedback:
+          oneOf:
+            - $ref: "#/components/schemas/FeedbackSchema"
+            - type: "null"
+        next_recommended_difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        escalated_to_teacher:
+          type: boolean
+
+    HintResponse:
+      type: object
+      required: [exercise_id, hints_given, feedback]
+      properties:
+        exercise_id:
+          type: string
+        hints_given:
+          type: integer
+          minimum: 1
+          maximum: 3
+        feedback:
+          $ref: "#/components/schemas/FeedbackSchema"
+
+    TeacherResolutionRequest:
+      type: object
+      required: [teacher_id, teacher_note]
+      properties:
+        teacher_id:
+          type: string
+          format: uuid
+        teacher_note:
+          type: string
+          minLength: 5
+          maxLength: 2000
+
+    AuditSummaryResponse:
+      type: object
+      required: [metrics, escalated_exercises, traces]
+      properties:
+        metrics:
+          type: object
+          properties:
+            total_sessions:
+              type: integer
+            total_attempts:
+              type: integer
+            solve_rate:
+              type: number
+            average_score:
+              type: number
+            average_latency_ms:
+              type: number
+            top_error_categories:
+              type: object
+              additionalProperties:
+                type: integer
+        escalated_exercises:
+          type: array
+          items:
+            type: object
+            properties:
+              exercise_id:
+                type: string
+              session_id:
+                type: string
+              topic:
+                type: string
+              attempts_count:
+                type: integer
+              hints_given:
+                type: integer
+              status:
+                $ref: "#/components/schemas/ExerciseStatus"
+        traces:
+          type: array
+          items:
+            type: object
+            properties:
+              step_id:
+                type: string
+              agent:
+                type: string
+              model_used:
+                type: string
+              latency_ms:
+                type: integer
+              status:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+
+    ErrorResponse:
+      type: object
+      required: [error_code, message]
+      properties:
+        error_code:
+          type: string
+        message:
+          type: string
