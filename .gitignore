@@ -24,3 +24,6 @@ htmlcov/
 # IDEs
 .vscode/
 .idea/
+eduagent_checkpoints.db
+eduagent_checkpoints.db-wal
+eduagent_checkpoints.db-shm
