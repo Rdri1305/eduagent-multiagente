@@ -26,7 +26,7 @@ from src.schemas import (
     TraceStatus,
 )
 
-router = APIRouter(prefix="/sessions", tags=["Sessions", "Exercises"])
+router = APIRouter(prefix="/sessions")
 
 _ERROR_RESPONSES = {
     404: {"model": ErrorResponse, "description": "Sesión no encontrada"},
@@ -92,7 +92,12 @@ def _to_orm(exercise: ExerciseInternalSchema, session_id: UUID) -> Ejercicio:
     )
 
 
-@router.post("", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=SessionResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Sessions"],
+)
 def create_session(
     payload: CreateSessionRequest, db: Session = Depends(get_db)
 ) -> SessionResponse:
@@ -125,6 +130,7 @@ def create_session(
     response_model=ExercisePublicSchema,
     status_code=status.HTTP_201_CREATED,
     responses=_ERROR_RESPONSES,
+    tags=["Exercises"],
 )
 async def create_exercise(
     session_id: UUID,
@@ -148,6 +154,9 @@ async def create_exercise(
     try:
         result = await generate_exercise(provider, generator_input)
     except LLMUpstreamError as exc:
+        if exc.error_code == "PROVIDER_NOT_CONFIGURED":
+            # Error de configuración del servidor: no hubo llamada al LLM que trazar.
+            return _error(503, exc.error_code, str(exc))
         log_trace(
             db,
             session_id=sesion.id,

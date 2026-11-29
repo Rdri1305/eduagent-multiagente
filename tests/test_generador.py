@@ -292,6 +292,19 @@ def test_create_exercise_unknown_session_returns_404(make_client) -> None:
     assert provider.calls == []
 
 
+def test_missing_api_key_returns_controlled_503(make_client) -> None:
+    from src.api.deps import UnconfiguredProvider
+
+    with make_client(UnconfiguredProvider()) as client:
+        session = _create_session(client)
+        resp = client.post(
+            f"/api/v1/sessions/{session['session_id']}/exercises",
+            json={"topic": "Pilas"},
+        )
+    assert resp.status_code == 503
+    assert resp.json()["error_code"] == "PROVIDER_NOT_CONFIGURED"
+
+
 def test_create_exercise_upstream_failure_returns_503_and_traces(
     make_client, db_session_factory
 ) -> None:
