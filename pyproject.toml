@@ -1,3 +1,7 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "real_api: pruebas que llaman a la API real de Gemini (gastan cuota)",
+]
+addopts = "-m 'not real_api'"

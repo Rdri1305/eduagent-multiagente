@@ -1,15 +1,27 @@
 """Endpoints del panel docente y trazabilidad (Parte 5)."""
 
+from collections import Counter
 from typing import Optional
 from uuid import UUID
-from fastapi import APIRouter, HTTPException, Query, status
 
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+
+from src.db.database import get_db
+from src.db.models import (
+    Ejercicio,
+    EvaluacionAnalitica,
+    IntentoEntrega,
+    SesionAprendizaje,
+    TrazaAuditoria,
+)
 from src.schemas import (
     AuditSummaryResponse,
     ExerciseStatus,
     TeacherResolutionRequest,
     TeacherResolutionResponse,
 )
+from src.schemas.audit import AuditMetrics, EscalatedExerciseItem, TraceItem
 
 router = APIRouter(prefix="/audit", tags=["Audit"])
 
@@ -18,11 +30,81 @@ router = APIRouter(prefix="/audit", tags=["Audit"])
 def get_audit_summary(
     session_id: Optional[UUID] = None,
     status_filter: Optional[ExerciseStatus] = Query(default=None, alias="status"),
+    db: Session = Depends(get_db),
 ) -> AuditSummaryResponse:
-    """Consulta métricas, trazas y casos escalados (pendiente Parte 5)."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Pendiente de implementación (Parte 5).",
+    """Metricas globales, ejercicios escalados y trazas filtrables."""
+    # --- Metricas globales ---
+    total_sessions = db.query(SesionAprendizaje).count()
+    total_attempts = db.query(IntentoEntrega).count()
+
+    total_ex = db.query(Ejercicio).count()
+    solved = db.query(Ejercicio).filter(Ejercicio.estado == "SOLVED").count()
+    solve_rate = round(solved / total_ex, 4) if total_ex else 0.0
+
+    evals = db.query(EvaluacionAnalitica).all()
+    avg_score = (
+        round(sum(e.puntaje_total for e in evals) / len(evals), 2) if evals else 0.0
+    )
+
+    lats = [
+        t.latencia_ms
+        for t in db.query(TrazaAuditoria).all()
+        if t.latencia_ms is not None
+    ]
+    avg_latency = round(sum(lats) / len(lats), 2) if lats else 0.0
+
+    cats = Counter(
+        e.categoria_error
+        for e in evals
+        if e.categoria_error and e.categoria_error != "NONE"
+    )
+    top_errors = dict(cats.most_common(5))
+
+    metrics = AuditMetrics(
+        total_sessions=total_sessions,
+        total_attempts=total_attempts,
+        solve_rate=solve_rate,
+        average_score=avg_score,
+        average_latency_ms=avg_latency,
+        top_error_categories=top_errors,
+    )
+
+    # --- Ejercicios escalados ---
+    q_ex = db.query(Ejercicio).filter(Ejercicio.estado == "ESCALATED")
+    if session_id:
+        q_ex = q_ex.filter(Ejercicio.sesion_id == session_id)
+    escalated_items = [
+        EscalatedExerciseItem(
+            exercise_id=e.id,
+            session_id=str(e.sesion_id),
+            topic=e.tema,
+            attempts_count=e.attempts_count,
+            hints_given=e.hints_given,
+            status=e.estado,
+        )
+        for e in q_ex.all()
+    ]
+
+    # --- Trazas filtrables ---
+    q_tr = db.query(TrazaAuditoria)
+    if session_id:
+        q_tr = q_tr.filter(TrazaAuditoria.session_id == session_id)
+    if status_filter:
+        q_tr = q_tr.filter(TrazaAuditoria.estado == status_filter)
+    traces = [
+        TraceItem(
+            step_id=t.step_id,
+            agent=t.agente,
+            model_used=t.modelo_usado,
+            latency_ms=t.latencia_ms,
+            status=t.estado,
+            timestamp=t.timestamp,
+        )
+        for t in q_tr.order_by(TrazaAuditoria.timestamp.desc()).limit(200).all()
+    ]
+
+    return AuditSummaryResponse(
+        metrics=metrics, escalated_exercises=escalated_items, traces=traces
     )
 
 
@@ -30,10 +112,22 @@ def get_audit_summary(
     "/escalations/{exercise_id}/resolve", response_model=TeacherResolutionResponse
 )
 def resolve_escalation(
-    exercise_id: str, payload: TeacherResolutionRequest
+    exercise_id: str,
+    payload: TeacherResolutionRequest,
+    db: Session = Depends(get_db),
 ) -> TeacherResolutionResponse:
-    """Registra la resolución humana del docente (pendiente Parte 5)."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Pendiente de implementación (Parte 5).",
+    """Registra la resolucion humana del docente."""
+    ex = db.get(Ejercicio, exercise_id)
+    if ex is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ejercicio no encontrado")
+    if ex.estado != "ESCALATED":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "El ejercicio no esta en estado ESCALATED"
+        )
+    ex.estado = "REVIEWED_BY_TEACHER"
+    ex.nota_docente = payload.teacher_note
+    db.commit()
+    db.refresh(ex)
+    return TeacherResolutionResponse(
+        exercise_id=ex.id, status=ex.estado, teacher_note=ex.nota_docente
     )
