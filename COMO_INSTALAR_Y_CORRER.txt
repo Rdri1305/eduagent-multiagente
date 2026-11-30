@@ -93,4 +93,28 @@ Una vez iniciado, abre en tu navegador:
    git add <archivos>
    git commit -m "mensaje claro"
    git push origin main
+
+--------------------------------------------------------------------------------
+7. NOTA SOBRE CUOTA DE GEMINI Y POSIBLE RESPALDO CON GROQ
+--------------------------------------------------------------------------------
+- Actualmente el sistema usa GeminiProvider (src/providers/gemini.py) con:
+  * Modelo principal: gemini-2.5-flash
+  * Modelo de respaldo (ante 429/timeout): gemini-2.5-flash-lite
+- Si la API de Gemini falla por cuota agotada o limites del Free Tier, NO hace
+  falta tocar los subagentes ni el grafo LangGraph gracias a la Arquitectura
+  Hexagonal (puerto LLMProvider en src/providers/base.py).
+- Para agregar Groq como respaldo automatico solo habria que:
+  1. Agregar groq_api_key en src/config.py y .env.example (sin necesidad de
+     SDK extra: Groq usa API REST compatible con OpenAI via httpx, que ya esta
+     en requirements.txt).
+  2. Crear src/providers/groq.py implementando LLMProvider (con response_format
+     json_schema / json_object) o un proveedor compuesto Gemini -> Groq.
+  3. Enchufarlo en src/api/deps.py -> get_llm_provider().
+- Modelos de produccion recomendados en Groq (console.groq.com):
+  * llama-3.3-70b-versatile  (mejor calidad/razonamiento; ~280 tps)
+  * llama-3.1-8b-instant     (ultra rapido para respaldo/pistas; ~560 tps)
+  * openai/gpt-oss-120b      (razonamiento avanzado y JSON estructurado)
+  * openai/gpt-oss-20b       (compacto y muy rapido)
+  (Para consultar la lista en vivo con tu clave:
+   GET https://api.groq.com/openai/v1/models)
 ================================================================================
