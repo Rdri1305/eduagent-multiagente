@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ok1",
+    "tipo": "correcta",
+    "expected_is_correct": true,
+    "student_code": "def height(root):\n    if root is None:\n        return 0\n    return 1 + max(height(root.left), height(root.right))",
+    "notes": "Altura recursiva O(n)"
+  },
+  {
+    "id": "ok2",
+    "tipo": "correcta",
+    "expected_is_correct": true,
+    "student_code": "def height(root):\n    if not root:\n        return 0\n    q, h = [root], 0\n    while q:\n        h += 1\n        q = [c for n in q for c in (n.left, n.right) if c]\n    return h",
+    "notes": "Altura por BFS por niveles"
+  },
+  {
+    "id": "ok3",
+    "tipo": "correcta",
+    "expected_is_correct": true,
+    "student_code": "def inorder(root, out=None):\n    out = [] if out is None else out\n    if root:\n        inorder(root.left, out)\n        out.append(root.val)\n        inorder(root.right, out)\n    return out",
+    "notes": "Recorrido inorden"
+  },
+  {
+    "id": "ok4",
+    "tipo": "correcta",
+    "expected_is_correct": true,
+    "student_code": "def count_nodes(root):\n    return 0 if root is None else 1 + count_nodes(root.left) + count_nodes(root.right)",
+    "notes": "Contar nodos"
+  },
+  {
+    "id": "ok5",
+    "tipo": "correcta",
+    "expected_is_correct": true,
+    "student_code": "def is_bst(n, lo=float('-inf'), hi=float('inf')):\n    if n is None:\n        return True\n    if not (lo < n.val < hi):\n        return False\n    return is_bst(n.left, lo, n.val) and is_bst(n.right, n.val, hi)",
+    "notes": "Validar BST con limites"
+  },
+  {
+    "id": "err1",
+    "tipo": "error_logico",
+    "expected_is_correct": false,
+    "student_code": "def height(root):\n    if root is None:\n        return 0\n    return max(height(root.left), height(root.right))",
+    "notes": "Falta el +1"
+  },
+  {
+    "id": "err2",
+    "tipo": "error_logico",
+    "expected_is_correct": false,
+    "student_code": "def is_bst(n):\n    if n is None:\n        return True\n    if n.left and n.left.val > n.val: return False\n    if n.right and n.right.val < n.val: return False\n    return is_bst(n.left) and is_bst(n.right)",
+    "notes": "Solo compara con hijos directos; falla en casos borde"
+  },
+  {
+    "id": "err3",
+    "tipo": "caso_borde",
+    "expected_is_correct": false,
+    "student_code": "def height(root):\n    return 1 + max(height(root.left), height(root.right))",
+    "notes": "Sin caso base: falla con arbol vacio/None"
+  },
+  {
+    "id": "inc1",
+    "tipo": "incompleta",
+    "expected_is_correct": false,
+    "student_code": "def height(root):\n    # TODO",
+    "notes": "Incompleta"
+  },
+  {
+    "id": "inc2",
+    "tipo": "sintaxis_invalida",
+    "expected_is_correct": false,
+    "student_code": "def height(root)\n    if root is None return 0\n    return 1 + max(height(root.left height(root.right))",
+    "notes": "Sintaxis invalida"
+  }
+]
