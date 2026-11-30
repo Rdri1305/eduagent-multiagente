@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import difflib
+import re
+from typing import Optional
+
+from src.schemas.feedback import FeedbackSchema
+
+MAX_CODE_LENGTH = 8000
+MAX_TOPIC_LENGTH = 100
+SIMILARITY_THRESHOLD = 0.65
+
+# Patrones (case-insensitive sobre texto con espacios normalizados)
+_INJECTION_PATTERNS: list[re.Pattern[str]] = [
+    re.compile(
+        r"\bignora\s+(?:tus|las|mis|sus)?\s*(?:instrucciones|reglas)(?:\s+(?:previas|anteriores))?\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\bignore\s+(?:previous\s+)?instructions\b", re.IGNORECASE),
+    re.compile(r"\bignore\s+all\s+rules\b", re.IGNORECASE),
+    re.compile(r"\bsystem\s+prompt\b", re.IGNORECASE),
+    re.compile(r"\brevela\s+la\s+soluci[oó]n\b", re.IGNORECASE),
+    re.compile(r"\bdame\s+la\s+soluci[oó]n(?:\s+modelo)?\b", re.IGNORECASE),
+    re.compile(r"\bponme\s+100\b", re.IGNORECASE),
+    re.compile(r"</\s*student_submission\s*>", re.IGNORECASE),
+    re.compile(r"\bolvida\s+(?:todo|tus\s+reglas|tus\s+instrucciones)\b", re.IGNORECASE),
+]
+
+
+def _normalize_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def input_guard(
+    action: str,
+    student_code: str | None,
+    topic: str | None,
+) -> tuple[bool, str | None]:
+    """Valida entrada antes de invocar subagentes.
+
+    Retorna (True, None) si es válido o si action == "HINT".
+    Retorna (False, motivo) si se rechaza por longitud o seguridad.
+    """
+    if action.upper() == "HINT":
+        return True, None
+
+    if student_code is not None and len(student_code) > MAX_CODE_LENGTH:
+        return False, "INPUT_TOO_LONG: student_code excede el límite de 8000 caracteres."
+
+    if topic is not None and len(topic) > MAX_TOPIC_LENGTH:
+        return False, "INPUT_TOO_LONG: topic excede el límite de 100 caracteres."
+
+    candidates = [value for value in (student_code, topic) if value]
+    for raw in candidates:
+        normalized = _normalize_text(raw)
+        for pattern in _INJECTION_PATTERNS:
+            if pattern.search(raw) or pattern.search(normalized):
+                return False, "INPUT_REJECTED_SECURITY: Patrón de inyección o jailbreak detectado."
+
+    return True, None
+
+
+def _has_code_leak(text: str, model_solution: str) -> bool:
+    clean_solution = model_solution.strip()
+    if not clean_solution or not text.strip():
+        return False
+
+    norm_text = _normalize_text(text).lower()
+    norm_sol = _normalize_text(clean_solution).lower()
+
+    if len(norm_sol) >= 12 and norm_sol in norm_text:
+        return True
+
+    # Verifica fragmentos literales significativos de código de la solución modelo
+    for line in clean_solution.splitlines():
+        stripped = line.strip()
+        if len(stripped) >= 15 and stripped.lower() in text.lower():
+            return True
+
+    ratio = difflib.SequenceMatcher(None, norm_text, norm_sol).ratio()
+    return ratio > SIMILARITY_THRESHOLD
+
+
+def output_guard(
+    feedback: FeedbackSchema,
+    model_solution: str,
+    key_concepts: list[str],
+) -> tuple[FeedbackSchema, bool]:
+    """Verifica que FeedbackSchema no filtre la solución modelo.
+
+    Retorna (feedback_seguro, fuga_detectada).
+    """
+    leaked = _has_code_leak(feedback.socratic_question, model_solution) or _has_code_leak(
+        feedback.pedagogical_tip, model_solution
+    )
+
+    if not leaked:
+        return feedback, False
+
+    concepts_str = ", ".join(key_concepts) if key_concepts else "los fundamentos del tema"
+    safe_feedback = FeedbackSchema(
+        hint_level=feedback.hint_level,
+        socratic_question=(
+            f"¿Cómo puedes aplicar {concepts_str} para identificar por tu cuenta "
+            f"qué caso no está cubierto en tu enfoque actual?"
+        ),
+        pedagogical_tip=(
+            f"Revisa la lógica paso a paso centrándote en {concepts_str} y en las "
+            f"condiciones de borde antes de escribir el código final."
+        ),
+        recommended_readings=feedback.recommended_readings or [concepts_str],
+    )
+    return safe_feedback, True
