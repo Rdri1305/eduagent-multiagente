@@ -1,0 +1,30 @@
+name: Pruebas
+
+# Corre pytest en cada push y en cada Pull Request hacia main, para que ningún
+# merge rompa el trabajo de otro integrante. No usa GEMINI_API_KEY: las pruebas
+# deben usar mocks de LLMProvider (sin red ni cuota de Gemini).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar pruebas
+        run: pytest -v
