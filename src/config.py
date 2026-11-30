@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     primary_model: str = "gemini-2.5-flash"
     fallback_model: str = "gemini-2.5-flash-lite"
 
+    groq_api_key: str = ""
+    groq_primary_model: str = "llama-3.3-70b-versatile"
+    groq_fallback_model: str = "llama-3.1-8b-instant"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+
     llm_timeout_seconds: float = 4.0
     max_concurrent_llm: int = 5
     max_format_retries: int = 2

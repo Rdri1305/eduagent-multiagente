@@ -49,11 +49,13 @@ Copia el archivo de ejemplo:
   Windows:       copy .env.example .env
   Linux/macOS:   cp .env.example .env
 
-Abre .env con cualquier editor y coloca tu clave real de Gemini:
+Abre .env con cualquier editor y coloca tu clave real de Gemini (y opcionalmente Groq):
   GEMINI_API_KEY=tu_clave_real_de_google_ai_studio
+  GROQ_API_KEY=tu_clave_real_de_groq_opcional
 
-(Nota: El archivo .env esta en .gitignore, asi que NUNCA se sube a GitHub.
- Cada PC donde corras el proyecto necesita su propio .env).
+(Si configuras ambas, el sistema usa Gemini primero y cambia automaticamente a Groq
+ si Gemini falla por trafico o cuota. Si solo configuras una, usa esa automaticamente.
+ El archivo .env esta en .gitignore, asi que NUNCA se sube a GitHub.)
 
 --------------------------------------------------------------------------------
 4. EJECUTAR LAS PRUEBAS AUTOMATIZADAS (NO GASTA CUOTA DE GEMINI)
@@ -95,26 +97,23 @@ Una vez iniciado, abre en tu navegador:
    git push origin main
 
 --------------------------------------------------------------------------------
-7. NOTA SOBRE CUOTA DE GEMINI Y POSIBLE RESPALDO CON GROQ
+7. PROVEEDOR DE RESPALDO CON GROQ E IDEA FUTURA DE VISOR/SELECTOR DE CUOTA
 --------------------------------------------------------------------------------
-- Actualmente el sistema usa GeminiProvider (src/providers/gemini.py) con:
-  * Modelo principal: gemini-2.5-flash
-  * Modelo de respaldo (ante 429/timeout): gemini-2.5-flash-lite
-- Si la API de Gemini falla por cuota agotada o limites del Free Tier, NO hace
-  falta tocar los subagentes ni el grafo LangGraph gracias a la Arquitectura
-  Hexagonal (puerto LLMProvider en src/providers/base.py).
-- Para agregar Groq como respaldo automatico solo habria que:
-  1. Agregar groq_api_key en src/config.py y .env.example (sin necesidad de
-     SDK extra: Groq usa API REST compatible con OpenAI via httpx, que ya esta
-     en requirements.txt).
-  2. Crear src/providers/groq.py implementando LLMProvider (con response_format
-     json_schema / json_object) o un proveedor compuesto Gemini -> Groq.
-  3. Enchufarlo en src/api/deps.py -> get_llm_provider().
-- Modelos de produccion recomendados en Groq (console.groq.com):
+- El sistema ya cuenta con respaldo automatico a Groq (src/providers/groq.py y
+  src/providers/fallback.py):
+  * Principal: Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
+  * Respaldo automatico si Gemini falla por trafico/cuota:
+    Groq (llama-3.3-70b-versatile -> llama-3.1-8b-instant)
+- Modelos de produccion disponibles en Groq (console.groq.com):
   * llama-3.3-70b-versatile  (mejor calidad/razonamiento; ~280 tps)
   * llama-3.1-8b-instant     (ultra rapido para respaldo/pistas; ~560 tps)
   * openai/gpt-oss-120b      (razonamiento avanzado y JSON estructurado)
   * openai/gpt-oss-20b       (compacto y muy rapido)
-  (Para consultar la lista en vivo con tu clave:
-   GET https://api.groq.com/openai/v1/models)
+  (Para consultar la lista en vivo: GET https://api.groq.com/openai/v1/models)
+
+- [NOTA / MEJORA FUTURA]:
+  Podriamos agregar en la interfaz web un visor de cuanta cuota queda disponible
+  por proveedor (ej. leyendo headers x-ratelimit-remaining-* de Groq y estado
+  de Gemini en /api/v1/health) y un selector para que el usuario/docente pueda
+  escoger manualmente que proveedor o modelo usar en cada sesion.
 ================================================================================
