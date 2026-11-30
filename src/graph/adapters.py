@@ -62,3 +62,53 @@ def build_tutor_input(state):
         error_category=evaluation.get("error_category"),
         student_code=state.get("student_code"),
     )
+
+
+def input_guard_node(state):
+    from src.agents.guards import input_guard
+
+    passed, reason = input_guard(
+        state["action"],
+        state.get("student_code"),
+        state.get("topic"),
+    )
+    return {
+        "guard_passed": passed,
+        "guard_reason": reason,
+    }
+
+
+def tutor_node(provider, state):
+    from src.agents.tutor import generate_hint
+
+    data = build_tutor_input(state)
+    result = asyncio.run(generate_hint(provider, data))
+    return {"feedback": result.parsed.model_dump()}
+
+
+def output_guard_node(state):
+    from src.agents.guards import output_guard
+    from src.schemas.feedback import FeedbackSchema
+
+    feedback = state.get("feedback")
+    if not feedback:
+        return {}
+
+    exercise = state.get("exercise_internal") or {}
+    fb_schema = FeedbackSchema.model_validate(feedback)
+    safe_fb, _ = output_guard(
+        fb_schema,
+        exercise.get("model_solution", ""),
+        exercise.get("key_concepts") or [],
+    )
+    return {"feedback": safe_fb.model_dump()}
+
+
+def build_graph_agents(provider):
+    return {
+        "input_guard": input_guard_node,
+        "generator": lambda state: generate_node(provider, state),
+        "verifier": lambda state: verify_node(provider, state),
+        "tutor": lambda state: tutor_node(provider, state),
+        "output_guard": output_guard_node,
+    }

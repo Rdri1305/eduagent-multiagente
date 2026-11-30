@@ -1,8 +1,4 @@
-"""Subagente Verificador (Integrante 3).
-
-NOTA: ajusta los nombres marcados con  # ADAPTAR  a lo que exista en tu base
-(src/providers/base.py, src/schemas/evaluation.py).
-"""
+"""Subagente Verificador Logico (specs/05-agentes/verificador.md)."""
 from src.providers.base import LLMProvider, LLMResult
 from src.schemas.evaluation import EvaluationSchema, VerifierInput
 
@@ -42,11 +38,11 @@ def build_user_prompt(data: VerifierInput) -> str:
     constraints = "; ".join(str(c) for c in (getattr(data, "constraints", None) or []))
     critical = getattr(data, "critical_cases", None) or []
     return (
-        f"## Enunciado\n{data.statement}\n\n"          # ADAPTAR nombre de campo
+        f"## Enunciado\n{data.statement}\n\n"
         f"## Restricciones\n{constraints}\n\n"
         f"## Conceptos clave\n{key_concepts}\n\n"
         f"## Casos criticos\n{critical}\n\n"
-        f"## Solucion modelo (referencia privada, no la reveles)\n{data.model_solution}\n\n"  # ADAPTAR
+        f"## Solucion modelo (referencia privada, no la reveles)\n{data.model_solution}\n\n"
         f"<student_submission>\n{data.student_code}\n</student_submission>"
     )
 

@@ -34,7 +34,7 @@ def _input():
         model_solution="x",
         key_concepts=["recursion"],
         constraints=["n <= 1000"],
-        critical_cases=["arbol vacio"],  # ADAPTAR si critical_cases no es list[str]
+        critical_cases=["arbol vacio"],
     )
 
 

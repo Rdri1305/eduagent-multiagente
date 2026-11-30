@@ -1,0 +1,96 @@
+================================================================================
+COMO INSTALAR Y CORRER EDUAGENT EN OTRA PC (UNIVERSIDAD / EVALUADORES)
+================================================================================
+
+Repositorio: https://github.com/Rdri1305/eduagent-multiagente.git
+Requisitos previos:
+  - Python 3.11 o superior (recomendado 3.11+)
+  - Git instalado
+  - Una API Key gratuita de Google Gemini (solo para usar la IA en vivo;
+    las pruebas unitarias con pytest NO necesitan API key).
+
+--------------------------------------------------------------------------------
+1. DESCARGAR EL PROYECTO (O ACTUALIZAR SI YA LO CLONASTE)
+--------------------------------------------------------------------------------
+Si es la primera vez en esa PC:
+  git clone https://github.com/Rdri1305/eduagent-multiagente.git
+  cd eduagent-multiagente
+
+Si ya lo habias clonado antes en la PC de la universidad:
+  git checkout main
+  git pull origin main
+
+--------------------------------------------------------------------------------
+2. CREAR ENTORNO VIRTUAL E INSTALAR DEPENDENCIAS
+--------------------------------------------------------------------------------
+En Windows (PowerShell):
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+
+(Si PowerShell bloquea Activate.ps1 por politica de ejecucion, ejecuta primero:
+  Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+ o usa el Python del entorno directo: .\.venv\Scripts\python.exe)
+
+En Windows (CMD):
+  python -m venv .venv
+  .venv\Scripts\activate.bat
+  pip install -r requirements.txt
+
+En Linux / macOS:
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+
+--------------------------------------------------------------------------------
+3. CONFIGURAR VARIABLES DE ENTORNO (.env)
+--------------------------------------------------------------------------------
+Copia el archivo de ejemplo:
+  Windows:       copy .env.example .env
+  Linux/macOS:   cp .env.example .env
+
+Abre .env con cualquier editor y coloca tu clave real de Gemini:
+  GEMINI_API_KEY=tu_clave_real_de_google_ai_studio
+
+(Nota: El archivo .env esta en .gitignore, asi que NUNCA se sube a GitHub.
+ Cada PC donde corras el proyecto necesita su propio .env).
+
+--------------------------------------------------------------------------------
+4. EJECUTAR LAS PRUEBAS AUTOMATIZADAS (NO GASTA CUOTA DE GEMINI)
+--------------------------------------------------------------------------------
+Con el entorno virtual activado:
+  pytest -v
+
+O directamente en Windows sin activar:
+  .\.venv\Scripts\pytest.exe -v
+
+(Nota: las pruebas de calibracion con API real estan marcadas con @pytest.mark.real_api
+ y excluidas por defecto en pyproject.toml. Si alguna vez quieres correrlas:
+  pytest -m real_api -v -s)
+
+--------------------------------------------------------------------------------
+5. INICIAR EL SERVIDOR WEB (API + INTERFAZ MODULAR)
+--------------------------------------------------------------------------------
+Con el entorno virtual activado:
+  uvicorn src.main:app --reload
+
+O directamente en Windows:
+  .\.venv\Scripts\uvicorn.exe src.main:app --reload
+
+Una vez iniciado, abre en tu navegador:
+  - Interfaz web (Estudiante / Panel Docente):  http://127.0.0.1:8000/
+  - Documentacion interactiva (Swagger):        http://127.0.0.1:8000/docs
+  - Health check del servicio:                  http://127.0.0.1:8000/api/v1/health
+
+--------------------------------------------------------------------------------
+6. FLUJO RAPIDO SI VAS A SEGUIR DESARROLLANDO EN LA PC DE LA UNIVERSIDAD
+--------------------------------------------------------------------------------
+1. Al llegar:    git pull origin main
+2. Si cambiaron dependencias:  pip install -r requirements.txt
+3. Trabajar, probar con:       pytest -v
+4. Antes de irte:
+   git status
+   git add <archivos>
+   git commit -m "mensaje claro"
+   git push origin main
+================================================================================

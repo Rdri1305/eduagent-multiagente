@@ -6,6 +6,7 @@ from time import perf_counter
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from src.api.deps import UnconfiguredProvider, get_llm_provider
 from src.db.database import get_db
 from src.db.models import Ejercicio
 from src.schemas import (
@@ -13,6 +14,7 @@ from src.schemas import (
     HintResponse,
     SubmitAttemptRequest,
 )
+from src.graph.adapters import build_graph_agents
 from src.graph.audit import register_execution
 from src.graph.service import execute_graph
 from src.graph.persistence import save_attempt, save_hint
@@ -72,10 +74,13 @@ def build_state(exercise, action, student_code=None):
 
 
 def get_graph_agents():
-    raise HTTPException(
-        status_code=503,
-        detail="Agentes pendientes de integracion",
-    )
+    provider = get_llm_provider()
+    if isinstance(provider, UnconfiguredProvider):
+        raise HTTPException(
+            status_code=503,
+            detail="GEMINI_API_KEY no esta configurada en el archivo .env.",
+        )
+    return build_graph_agents(provider)
 
 
 def validate_graph_result(result):
