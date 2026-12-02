@@ -1,6 +1,25 @@
 import { requestHint, submitAttempt } from "../apiClient.js";
 import { escapeHtml, getState, setState, subscribe } from "../state.js";
 
+function formatMarkdown(text) {
+  const safe = escapeHtml(text || "");
+  const codeBlocks = [];
+  let out = safe.replace(/```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/g, (_, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre class="md-code-block"><code>${code.replace(/\n$/, "")}</code></pre>`);
+    return `\u0000CODEBLOCK_${idx}\u0000`;
+  });
+
+  out = out
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/^###\s+(.+)$/gm, "<h4>$1</h4>")
+    .replace(/^##\s+(.+)$/gm, "<h3>$1</h3>")
+    .replace(/^#\s+(.+)$/gm, "<h3>$1</h3>");
+
+  return out.replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)]);
+}
+
 export function initWorkspacePanel(container, { onNotify, onError }) {
   if (!container) return;
 
@@ -72,7 +91,7 @@ export function initWorkspacePanel(container, { onNotify, onError }) {
           </div>
         </div>
 
-        <div class="statement-box">${escapeHtml(activeExercise.statement)}</div>
+        <div class="statement-box">${formatMarkdown(activeExercise.statement)}</div>
 
         <h3 style="font-size:0.88rem; margin-bottom:0.4rem;">Restricciones</h3>
         <ul class="list-tight">${constraintsHtml}</ul>

@@ -49,7 +49,7 @@ async def test_gemini_fallback_on_429(monkeypatch: pytest.MonkeyPatch) -> None:
         ]
     )
     fake_client = SimpleNamespace(models=fake_models)
-    settings = Settings(gemini_api_key="test-key")
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
     provider = GeminiProvider(settings=settings, client=fake_client)
 
     res = await provider.generate_structured("sys", "usr", _DummyOut)
@@ -73,7 +73,7 @@ async def test_gemini_self_healing_format_retry() -> None:
         ]
     )
     fake_client = SimpleNamespace(models=fake_models)
-    settings = Settings(gemini_api_key="test-key")
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
     provider = GeminiProvider(settings=settings, client=fake_client)
 
     res = await provider.generate_structured("sys", "usr", _DummyOut)
@@ -118,18 +118,20 @@ async def test_groq_fallback_on_429_and_self_healing(monkeypatch: pytest.MonkeyP
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport) as client:
-        provider = GroqProvider(settings=Settings(groq_api_key="groq-test"), client=client)
+        provider = GroqProvider(
+            settings=Settings(_env_file=None, groq_api_key="groq-test"), client=client
+        )
         res = await provider.generate_structured("sys", "usr", _DummyOut)
 
     assert res.parsed.answer == 99
     assert res.used_fallback is True
     assert res.format_retries == 1
-    assert res.model_used == "llama-3.3-70b-versatile"
+    assert res.model_used == "openai/gpt-oss-120b"
     assert models_called == [
-        "llama-3.3-70b-versatile",
-        "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant",
-        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
     ]
 
 
@@ -141,25 +143,29 @@ async def test_fallback_provider_switches_to_secondary() -> None:
 
     class _OkSecondary(LLMProvider):
         async def generate_structured(self, system_prompt, user_prompt, response_schema, temperature=0.2):
-            return LLMResult(parsed=_DummyOut(answer=55), model_used="llama-3.3-70b-versatile", latency_ms=25)
+            return LLMResult(parsed=_DummyOut(answer=55), model_used="openai/gpt-oss-120b", latency_ms=25)
 
     provider = FallbackProvider(_FailingPrimary(), _OkSecondary())
     res = await provider.generate_structured("sys", "usr", _DummyOut)
     assert res.parsed.answer == 55
     assert res.used_fallback is True
-    assert res.model_used == "llama-3.3-70b-versatile"
+    assert res.model_used == "openai/gpt-oss-120b"
 
 
 def test_deps_selects_fallback_or_groq_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     deps.get_llm_provider.cache_clear()
     monkeypatch.setattr(
-        deps, "get_settings", lambda: Settings(gemini_api_key="gem-key", groq_api_key="groq-key")
+        deps,
+        "get_settings",
+        lambda: Settings(_env_file=None, gemini_api_key="gem-key", groq_api_key="groq-key"),
     )
     assert isinstance(deps.get_llm_provider(), FallbackProvider)
 
     deps.get_llm_provider.cache_clear()
     monkeypatch.setattr(
-        deps, "get_settings", lambda: Settings(gemini_api_key="", groq_api_key="groq-key")
+        deps,
+        "get_settings",
+        lambda: Settings(_env_file=None, gemini_api_key="", groq_api_key="groq-key"),
     )
     assert isinstance(deps.get_llm_provider(), GroqProvider)
     deps.get_llm_provider.cache_clear()

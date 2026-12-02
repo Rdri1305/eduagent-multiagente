@@ -59,14 +59,16 @@ export function initSessionPanel(container, { onNotify, onError }) {
         <form id="exercise-form">
           <div class="form-group">
             <label for="exercise-topic">Tema (Estructuras de Datos)</label>
-            <input id="exercise-topic" type="text" list="topic-suggestions" required minlength="2" maxlength="100" value="Árboles Binarios" />
-            <datalist id="topic-suggestions">
-              <option value="Árboles Binarios"></option>
-              <option value="Listas Enlazadas"></option>
-              <option value="Pilas y Colas"></option>
-              <option value="Grafos"></option>
-              <option value="Tablas Hash"></option>
-            </datalist>
+            <select id="exercise-topic" required>
+              <option value="Árboles Binarios" selected>Árboles Binarios</option>
+              <option value="Árboles Binarios de Búsqueda (BST)">Árboles Binarios de Búsqueda (BST)</option>
+              <option value="Listas Enlazadas">Listas Enlazadas</option>
+              <option value="Pilas y Colas">Pilas y Colas</option>
+              <option value="Grafos (BFS / DFS)">Grafos (BFS / DFS)</option>
+              <option value="Tablas Hash">Tablas Hash</option>
+              <option value="Montículos (Heaps)">Montículos (Heaps)</option>
+              <option value="Recursión y Divide y Vencerás">Recursión y Divide y Vencerás</option>
+            </select>
           </div>
 
           <div class="form-group">

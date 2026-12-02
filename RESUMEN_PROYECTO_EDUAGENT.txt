@@ -198,12 +198,31 @@ Pruebas planificadas:
 [x] Implementar adaptador Gemini (LLMProvider) con semaforo, fallback 429 y Self-Healing.
 [x] Implementar FastAPI base (GET /health, stubs 501), interfaz web modular (src/static/) y pruebas unitarias base (11/11).
 [x] Preparar manual inicial de instalacion y ejecucion (README.md del repo).
-[ ] Implementar Subagentes Generador, Verificador y Tutor, mas guards (input_guard / output_guard).
-[ ] Implementar StateGraph en LangGraph (06-grafo.md) con checkpointer SqliteSaver.
-[ ] Implementar endpoints REST restantes (/sessions, /exercises, /attempts, /hints, /audit).
-[ ] Ejecutar pruebas completas de integracion, carga simulada (30 hilos / 429), seguridad (50 ataques) y variabilidad LLM (N=5).
+[x] Implementar Subagentes Generador, Verificador y Tutor, mas guards (input_guard / output_guard).
+[x] Implementar StateGraph en LangGraph (06-grafo.md) con checkpointer SqliteSaver.
+[x] Implementar endpoints REST restantes (/sessions, /exercises, /attempts, /hints, /audit).
+[x] Ejecutar pruebas completas con mocks (151 passed: integracion, carga simulada 30 hilos / 429, 50 ataques a guards, Groq fallback).
+[ ] (Opcional) Ejecutar prueba de variabilidad LLM con API real (pytest -m real_api -v -s) y reforzar input_guard con clasificador LLM (ej. meta-llama/llama-prompt-guard-2-86m en Groq).
 [ ] Redactar documento tecnico de arquitectura (con diagramas UML reales: contexto,
     componentes, secuencia con caso correcto y fallback 429, y despliegue) y ampliar manual de uso si hace falta.
 [ ] Declarar uso de IA segun indicaciones del docente.
 [ ] Grabar video demo (5-10 min) y preparar presentacion final (10-15 min).
+
+--------------------------------------------------------------------------------
+10. REGISTRO DE AVANCES Y ACTUALIZACIONES (CHANGELOG)
+--------------------------------------------------------------------------------
+- [2026-11-30] Integracion total en main (merges de chore/ci-pytest, feat/generador,
+  feat/verificador-audit, feat/grafo-ejecucion y feat/tutor-seguridad). Conexion de
+  los subagentes reales al orquestador LangGraph (src/graph/adapters.py y
+  src/api/routes_exercises.py).
+- [2026-11-30] Respaldo automatico Gemini -> Groq (src/providers/groq.py y
+  src/providers/fallback.py) y guia COMO_INSTALAR_Y_CORRER.txt.
+- [2026-12-01] Sincronizacion y mejoras post-pruebas en vivo:
+  * Renderizado Markdown en el enunciado (src/static/js/components/workspacePanel.js
+    con formatMarkdown() + estilos .md-code-block y code en styles.css).
+  * Campo Tema en src/static/js/components/sessionPanel.js convertido a <select>
+    cerrado con los temas del curso Estructuras de Datos.
+  * Modelos Groq por defecto actualizados a openai/gpt-oss-120b (principal) y
+    openai/gpt-oss-20b (respaldo) en src/config.py, .env.example y pruebas.
+  * Pruebas de proveedores aisladas con _env_file=None en tests/test_base_provider.py.
 ================================================================================

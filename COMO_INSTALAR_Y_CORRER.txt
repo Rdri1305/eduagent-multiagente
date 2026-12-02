@@ -103,17 +103,18 @@ Una vez iniciado, abre en tu navegador:
   src/providers/fallback.py):
   * Principal: Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
   * Respaldo automatico si Gemini falla por trafico/cuota:
-    Groq (llama-3.3-70b-versatile -> llama-3.1-8b-instant)
+    Groq (openai/gpt-oss-120b -> openai/gpt-oss-20b)
 - Modelos de produccion disponibles en Groq (console.groq.com):
-  * llama-3.3-70b-versatile  (mejor calidad/razonamiento; ~280 tps)
-  * llama-3.1-8b-instant     (ultra rapido para respaldo/pistas; ~560 tps)
-  * openai/gpt-oss-120b      (razonamiento avanzado y JSON estructurado)
-  * openai/gpt-oss-20b       (compacto y muy rapido)
+  * openai/gpt-oss-120b      (principal por defecto; razonamiento avanzado y JSON)
+  * openai/gpt-oss-20b       (respaldo rapido por defecto; ~1000 tps)
+  * llama-3.1-8b-instant     (alternativa ultra rapida; ~560 tps)
   (Para consultar la lista en vivo: GET https://api.groq.com/openai/v1/models)
 
-- [NOTA / MEJORA FUTURA]:
-  Podriamos agregar en la interfaz web un visor de cuanta cuota queda disponible
-  por proveedor (ej. leyendo headers x-ratelimit-remaining-* de Groq y estado
-  de Gemini en /api/v1/health) y un selector para que el usuario/docente pueda
-  escoger manualmente que proveedor o modelo usar en cada sesion.
+- [NOTAS / MEJORAS FUTURAS]:
+  1. Visor/selector de cuota: agregar en la interfaz web un visor de cuanta cuota
+     queda disponible por proveedor (headers x-ratelimit-remaining-* de Groq y
+     estado de Gemini) y un selector para escoger proveedor o modelo manualmente.
+  2. Guard de seguridad con clasificador LLM: reforzar input_guard en
+     src/agents/guards.py con un clasificador de prompt injection (ej.
+     meta-llama/llama-prompt-guard-2-86m en Groq) ademas de expresiones regulares.
 ================================================================================

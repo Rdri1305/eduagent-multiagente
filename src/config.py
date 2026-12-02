@@ -22,8 +22,8 @@ class Settings(BaseSettings):
     fallback_model: str = "gemini-2.5-flash-lite"
 
     groq_api_key: str = ""
-    groq_primary_model: str = "llama-3.3-70b-versatile"
-    groq_fallback_model: str = "llama-3.1-8b-instant"
+    groq_primary_model: str = "openai/gpt-oss-120b"
+    groq_fallback_model: str = "openai/gpt-oss-20b"
     groq_base_url: str = "https://api.groq.com/openai/v1"
 
     llm_timeout_seconds: float = 4.0
