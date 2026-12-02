@@ -50,6 +50,13 @@ export function checkHealth() {
   return request("/health", { method: "GET" });
 }
 
+export function selectProvider(provider) {
+  return request("/health/provider", {
+    method: "POST",
+    body: JSON.stringify({ provider }),
+  });
+}
+
 export function createSession(payload) {
   return request("/sessions", {
     method: "POST",

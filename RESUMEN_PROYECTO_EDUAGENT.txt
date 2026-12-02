@@ -201,8 +201,9 @@ Pruebas planificadas:
 [x] Implementar Subagentes Generador, Verificador y Tutor, mas guards (input_guard / output_guard).
 [x] Implementar StateGraph en LangGraph (06-grafo.md) con checkpointer SqliteSaver.
 [x] Implementar endpoints REST restantes (/sessions, /exercises, /attempts, /hints, /audit).
-[x] Ejecutar pruebas completas con mocks (151 passed: integracion, carga simulada 30 hilos / 429, 50 ataques a guards, Groq fallback).
-[ ] (Opcional) Ejecutar prueba de variabilidad LLM con API real (pytest -m real_api -v -s) y reforzar input_guard con clasificador LLM (ej. meta-llama/llama-prompt-guard-2-86m en Groq).
+[x] Ejecutar pruebas completas con mocks (155+ passed: integracion, carga simulada 30 hilos / 429, 50+ ataques a guards, Groq fallback, cuota y selector).
+[x] Reforzar input_guard con clasificador LLM opcional (meta-llama/llama-prompt-guard-2-86m en Groq) y agregar visor de cuota + selector manual de proveedor en UI (/api/v1/health y /api/v1/health/provider).
+[ ] (Opcional) Ejecutar prueba de variabilidad LLM con API real (pytest -m real_api -v -s).
 [ ] Redactar documento tecnico de arquitectura (con diagramas UML reales: contexto,
     componentes, secuencia con caso correcto y fallback 429, y despliegue) y ampliar manual de uso si hace falta.
 [ ] Declarar uso de IA segun indicaciones del docente.
@@ -225,4 +226,11 @@ Pruebas planificadas:
   * Modelos Groq por defecto actualizados a openai/gpt-oss-120b (principal) y
     openai/gpt-oss-20b (respaldo) en src/config.py, .env.example y pruebas.
   * Pruebas de proveedores aisladas con _env_file=None en tests/test_base_provider.py.
+- [2026-12-01] Refuerzo de seguridad y observabilidad de cuota:
+  * input_guard (src/agents/guards.py) reforzado con clasificador semantico
+    meta-llama/llama-prompt-guard-2-86m en Groq (activo cuando hay GROQ_API_KEY,
+    con fail-open ante errores de red).
+  * Visor de cuota/estado por proveedor (src/providers/quota.py, headers
+    x-ratelimit-* de Groq, GET /api/v1/health) y selector manual de proveedor
+    (Auto / Gemini / Groq) via POST /api/v1/health/provider y barra superior UI.
 ================================================================================

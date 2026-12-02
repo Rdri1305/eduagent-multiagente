@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from src.config import Settings, get_settings
 from src.providers.base import LLMProvider, LLMResult, LLMUpstreamError
+from src.providers.quota import get_quota_tracker
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -85,7 +86,9 @@ class GeminiProvider(LLMProvider):
                 return resp, primary, False
             except Exception as exc:
                 last_exc = exc
-                if not isinstance(exc, asyncio.TimeoutError) and not _is_rate_limit_or_transient(exc):
+                is_429 = _is_rate_limit_or_transient(exc)
+                get_quota_tracker().record_error("gemini", str(exc), is_429=is_429)
+                if not isinstance(exc, asyncio.TimeoutError) and not is_429:
                     raise LLMUpstreamError(f"Error no recuperable en Gemini: {exc}") from exc
                 if attempt < 2:
                     await asyncio.sleep(0.5 * (2**attempt))
@@ -137,6 +140,7 @@ class GeminiProvider(LLMProvider):
             raw_text = getattr(resp, "text", None) or ""
             try:
                 parsed = response_schema.model_validate_json(raw_text)
+                get_quota_tracker().record_success("gemini", model_used)
                 latency_ms = int((time.perf_counter() - start) * 1000)
                 usage = getattr(resp, "usage_metadata", None)
                 return LLMResult(

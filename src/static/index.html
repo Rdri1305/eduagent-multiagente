@@ -18,10 +18,16 @@
       </div>
 
       <div class="topbar-actions">
-        <div id="health-pill" class="health-pill health-loading">
+        <div id="health-pill" class="health-pill health-loading" title="Estado y cuota de proveedores IA">
           <span class="dot"></span>
           <span id="health-text">Conectando con API...</span>
         </div>
+
+        <select id="provider-selector" class="provider-select" aria-label="Proveedor IA">
+          <option value="auto">Auto (Gemini → Groq)</option>
+          <option value="gemini">Solo Gemini</option>
+          <option value="groq">Solo Groq</option>
+        </select>
 
         <nav class="tabs" aria-label="Vistas principales">
           <button type="button" class="tab-btn active" data-tab="student">Vista Estudiante</button>

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 
 from src.config import Settings, get_settings
 from src.providers.base import LLMProvider, LLMResult, LLMUpstreamError
+from src.providers.quota import get_quota_tracker
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -67,12 +68,17 @@ class GroqProvider(LLMProvider):
                 resp = await client.post(url, json=payload, headers=headers)
 
         if resp.status_code != 200:
+            get_quota_tracker().record_error(
+                "groq", f"HTTP {resp.status_code}", is_429=(resp.status_code == 429)
+            )
             raise httpx.HTTPStatusError(
                 f"Groq HTTP {resp.status_code}: {resp.text[:300]}",
                 request=resp.request,
                 response=resp,
             )
-        return resp.json()
+        payload_json = resp.json()
+        get_quota_tracker().record_success("groq", model_name, headers=resp.headers)
+        return payload_json
 
     async def _invoke_with_resilience(
         self,

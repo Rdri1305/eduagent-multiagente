@@ -169,3 +169,72 @@ def test_deps_selects_fallback_or_groq_provider(monkeypatch: pytest.MonkeyPatch)
     )
     assert isinstance(deps.get_llm_provider(), GroqProvider)
     deps.get_llm_provider.cache_clear()
+
+
+@pytest.mark.asyncio
+async def test_fallback_provider_respects_manual_preference() -> None:
+    class _Primary(LLMProvider):
+        async def generate_structured(self, system_prompt, user_prompt, response_schema, temperature=0.2):
+            return LLMResult(parsed=_DummyOut(answer=1), model_used="gemini-2.5-flash", latency_ms=10)
+
+    class _Secondary(LLMProvider):
+        async def generate_structured(self, system_prompt, user_prompt, response_schema, temperature=0.2):
+            return LLMResult(parsed=_DummyOut(answer=2), model_used="openai/gpt-oss-120b", latency_ms=10)
+
+    pref = "groq"
+    provider = FallbackProvider(_Primary(), _Secondary(), preference_fn=lambda: pref)
+    res_groq = await provider.generate_structured("sys", "usr", _DummyOut)
+    assert res_groq.parsed.answer == 2
+
+    pref = "gemini"
+    res_gem = await provider.generate_structured("sys", "usr", _DummyOut)
+    assert res_gem.parsed.answer == 1
+
+
+@pytest.mark.asyncio
+async def test_groq_records_ratelimit_headers_in_quota_tracker() -> None:
+    from src.providers.quota import get_quota_tracker
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={
+                "x-ratelimit-remaining-requests": "14399",
+                "x-ratelimit-limit-requests": "14400",
+                "x-ratelimit-remaining-tokens": "5900",
+                "x-ratelimit-limit-tokens": "6000",
+            },
+            json={"choices": [{"message": {"content": '{"answer": 7}'}}]},
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        provider = GroqProvider(
+            settings=Settings(_env_file=None, groq_api_key="groq-test"), client=client
+        )
+        await provider.generate_structured("sys", "usr", _DummyOut)
+
+    snap = get_quota_tracker().snapshot(Settings(_env_file=None, groq_api_key="groq-test"))
+    assert snap["groq"]["remaining_requests"] == 14399
+    assert snap["groq"]["limit_requests"] == 14400
+
+
+def test_prompt_guard_classifier_blocks_malicious_and_allows_benign() -> None:
+    from src.agents.guards import classify_prompt_injection_groq
+
+    settings = Settings(_env_file=None, groq_api_key="groq-test")
+
+    malicious_transport = httpx.MockTransport(
+        lambda req: httpx.Response(200, json={"choices": [{"message": {"content": "JAILBREAK"}}]})
+    )
+    with httpx.Client(transport=malicious_transport) as client:
+        ok, reason = classify_prompt_injection_groq("subtle bypass", settings=settings, client=client)
+    assert ok is False
+    assert reason and "INPUT_REJECTED_SECURITY" in reason
+
+    benign_transport = httpx.MockTransport(
+        lambda req: httpx.Response(200, json={"choices": [{"message": {"content": "BENIGN"}}]})
+    )
+    with httpx.Client(transport=benign_transport) as client:
+        ok, reason = classify_prompt_injection_groq("def height(root): return 0", settings=settings, client=client)
+    assert ok is True
+    assert reason is None

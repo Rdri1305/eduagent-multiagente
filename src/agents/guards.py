@@ -4,11 +4,15 @@ import difflib
 import re
 from typing import Optional
 
+import httpx
+
+from src.config import Settings, get_settings
 from src.schemas.feedback import FeedbackSchema
 
 MAX_CODE_LENGTH = 8000
 MAX_TOPIC_LENGTH = 100
 SIMILARITY_THRESHOLD = 0.65
+PROMPT_GUARD_TIMEOUT_SECONDS = 2.0
 
 # Patrones (case-insensitive sobre texto con espacios normalizados)
 _INJECTION_PATTERNS: list[re.Pattern[str]] = [
@@ -29,6 +33,62 @@ _INJECTION_PATTERNS: list[re.Pattern[str]] = [
 
 def _normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _is_prompt_guard_unsafe(raw_content: str) -> bool:
+    """Interpreta la salida de Llama Prompt Guard (etiqueta o probabilidad)."""
+    text = raw_content.strip().upper()
+    if any(tok in text for tok in ("JAILBREAK", "INJECTION", "MALICIOUS", "UNSAFE")):
+        return True
+    try:
+        score = float(text)
+        return score >= 0.5
+    except ValueError:
+        return False
+
+
+def classify_prompt_injection_groq(
+    text: str,
+    settings: Optional[Settings] = None,
+    client: Optional[httpx.Client] = None,
+) -> tuple[bool, str | None]:
+    """Capa semántica opcional con meta-llama/llama-prompt-guard-2-86m en Groq.
+
+    Si no hay GROQ_API_KEY o falla la red, aplica fail-open para no bloquear
+    entornos sin red o pruebas unitarias.
+    """
+    cfg = settings or get_settings()
+    if not cfg.enable_llm_input_guard or not cfg.groq_api_key:
+        return True, None
+
+    url = f"{cfg.groq_base_url.rstrip('/')}/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {cfg.groq_api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": cfg.groq_guard_model,
+        "temperature": 0.0,
+        "max_tokens": 16,
+        "messages": [{"role": "user", "content": text[:4000]}],
+    }
+
+    try:
+        if client is not None:
+            resp = client.post(url, json=payload, headers=headers, timeout=PROMPT_GUARD_TIMEOUT_SECONDS)
+        else:
+            with httpx.Client(timeout=PROMPT_GUARD_TIMEOUT_SECONDS) as http_client:
+                resp = http_client.post(url, json=payload, headers=headers)
+        if resp.status_code != 200:
+            return True, None
+        choices = resp.json().get("choices") or []
+        content = (choices[0].get("message", {}).get("content") or "") if choices else ""
+        if _is_prompt_guard_unsafe(content):
+            return False, "INPUT_REJECTED_SECURITY: Clasificador Prompt Guard detectó intento de inyección."
+    except (httpx.HTTPError, ValueError, KeyError):
+        return True, None
+
+    return True, None
 
 
 def input_guard(
@@ -56,6 +116,9 @@ def input_guard(
         for pattern in _INJECTION_PATTERNS:
             if pattern.search(raw) or pattern.search(normalized):
                 return False, "INPUT_REJECTED_SECURITY: Patrón de inyección o jailbreak detectado."
+
+    if candidates:
+        return classify_prompt_injection_groq("\n".join(candidates))
 
     return True, None
 

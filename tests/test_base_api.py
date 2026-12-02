@@ -13,6 +13,27 @@ def test_health_endpoint() -> None:
     assert data["status"] == "ok"
     assert data["primary_model"] == "gemini-2.5-flash"
     assert data["fallback_model"] == "gemini-2.5-flash-lite"
+    assert data["selected_provider"] in ("auto", "gemini", "groq")
+    assert "gemini" in data["providers"] and "groq" in data["providers"]
+
+
+def test_health_provider_selector_validation(monkeypatch) -> None:
+    from src.api import routes_health
+    from src.config import Settings
+
+    monkeypatch.setattr(
+        routes_health,
+        "get_settings",
+        lambda: Settings(_env_file=None, gemini_api_key="gem-ok", groq_api_key=""),
+    )
+    with TestClient(app) as client:
+        bad = client.post("/api/v1/health/provider", json={"provider": "groq"})
+        assert bad.status_code == 400
+        ok = client.post("/api/v1/health/provider", json={"provider": "gemini"})
+        assert ok.status_code == 200
+        assert ok.json()["selected_provider"] == "gemini"
+        reset = client.post("/api/v1/health/provider", json={"provider": "auto"})
+        assert reset.status_code == 200
 
 
 def test_static_ui_and_docs_served() -> None:

@@ -8,6 +8,7 @@ from src.providers.base import LLMProvider, LLMResult, LLMUpstreamError, T
 from src.providers.fallback import FallbackProvider
 from src.providers.gemini import GeminiProvider
 from src.providers.groq import GroqProvider
+from src.providers.quota import get_quota_tracker
 
 
 class UnconfiguredProvider(LLMProvider):
@@ -46,7 +47,11 @@ def get_llm_provider() -> LLMProvider:
     )
 
     if has_gemini and has_groq:
-        return FallbackProvider(GeminiProvider(settings), GroqProvider(settings))
+        return FallbackProvider(
+            GeminiProvider(settings),
+            GroqProvider(settings),
+            preference_fn=get_quota_tracker().get_preference,
+        )
     if has_gemini:
         return GeminiProvider(settings)
     if has_groq:

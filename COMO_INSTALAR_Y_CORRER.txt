@@ -110,11 +110,12 @@ Una vez iniciado, abre en tu navegador:
   * llama-3.1-8b-instant     (alternativa ultra rapida; ~560 tps)
   (Para consultar la lista en vivo: GET https://api.groq.com/openai/v1/models)
 
-- [NOTAS / MEJORAS FUTURAS]:
-  1. Visor/selector de cuota: agregar en la interfaz web un visor de cuanta cuota
-     queda disponible por proveedor (headers x-ratelimit-remaining-* de Groq y
-     estado de Gemini) y un selector para escoger proveedor o modelo manualmente.
-  2. Guard de seguridad con clasificador LLM: reforzar input_guard en
-     src/agents/guards.py con un clasificador de prompt injection (ej.
-     meta-llama/llama-prompt-guard-2-86m en Groq) ademas de expresiones regulares.
+- [IMPLEMENTADO]:
+  1. Visor/selector de cuota en la barra superior de la interfaz web: muestra el
+     estado de Gemini y las solicitudes restantes de Groq (headers
+     x-ratelimit-remaining-requests) y permite cambiar entre Auto, Solo Gemini y
+     Solo Groq mediante POST /api/v1/health/provider.
+  2. Guard de seguridad con clasificador LLM: input_guard en src/agents/guards.py
+     incluye la capa semantica meta-llama/llama-prompt-guard-2-86m en Groq
+     cuando hay GROQ_API_KEY configurada.
 ================================================================================
