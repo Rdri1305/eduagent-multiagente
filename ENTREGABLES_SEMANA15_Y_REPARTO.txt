@@ -1,0 +1,96 @@
+================================================================================
+ENTREGABLES SEMANA 15 - REPARTO EN 5 Y DECLARACION DE USO DE IA (GRUPO 5)
+================================================================================
+
+--------------------------------------------------------------------------------
+1. REPARTO DE DOCUMENTACION TECNICA (E1) + VIDEO DEMO
+--------------------------------------------------------------------------------
+Como son 5 integrantes y se piden 4 diagramas UML + texto + video, calza exacto:
+
+- INTEGRANTE 1 (TU):
+  * Todo el texto del Documento Técnico (E1): resumen ejecutivo, enfoque SDD
+    (specs/), arquitectura hexagonal/mediador, reglas RN-01..RN-05, decisiones
+    arquitectónicas (ADRs de specs/09-decisiones.md) y conclusiones.
+  * Declaración de Uso de IA (ver Sección 3 de este archivo).
+  * Video Demo completo (5 a 10 minutos) mostrando flujo estudiante + fallback +
+    panel docente.
+
+- INTEGRANTE 2:
+  * Diagrama UML 1: Diagrama de Contexto del Sistema (Estudiante, Docente,
+    EduAgent API/UI, Google Gemini API, Groq API, SQLite).
+
+- INTEGRANTE 3:
+  * Diagrama UML 2: Diagrama de Componentes (Interfaz Web Modular, FastAPI,
+    Orquestador LangGraph, Subagentes Generador/Verificador/Tutor, Guards,
+    Puerto LLMProvider + Adaptadores Gemini/Groq/Fallback, SQLAlchemy/SQLite).
+
+- INTEGRANTE 4:
+  * Diagrama UML 3: Diagrama de Secuencia (Caso correcto + fallback 429 hacia
+    modelo secundario / Groq, incluyendo input_guard y output_guard).
+
+- INTEGRANTE 5:
+  * Diagrama UML 4: Diagrama de Despliegue (Navegador cliente, Servidor
+    Uvicorn/FastAPI local o nube, SQLite local / Checkpointer LangGraph,
+    APIs externas HTTPS Gemini y Groq).
+
+*(Si también hacen PPT de 10-15 min: cada integrante arma 2-3 diapositivas de su
+módulo + su diagrama/evidencia, y tú armas la introducción y cierre).*
+
+--------------------------------------------------------------------------------
+2. REPARTO DE EVIDENCIAS DE PRUEBAS EN 5 (CON CAPTURAS Y SALIDA PYTEST)
+--------------------------------------------------------------------------------
+Cada integrante ejecuta su suite, toma captura de consola/navegador/Swagger y
+redacta un párrafo breve de resultado:
+
+- INTEGRANTE 1:
+  * Suite completa: pytest -v (155 passed) + captura de la barra superior con
+    visor de cuota y selector Auto/Gemini/Groq.
+  * Pruebas base y proveedores: pytest tests/test_base_*.py -v (Gemini, Groq,
+    FallbackProvider, QuotaTracker, Prompt Guard, API y DB).
+
+- INTEGRANTE 2:
+  * Generador y sesiones: pytest tests/test_generador.py -v (11 passed).
+  * Evidencia en vivo/Swagger: captura de POST /sessions y
+    POST /sessions/{id}/exercises mostrando que NO expone model_solution.
+
+- INTEGRANTE 3:
+  * Verificador y Panel Docente: pytest tests/test_verificador.py tests/test_audit.py -v
+    (10 passed).
+  * Calibración real (si hay API key): pytest -m real_api -v -s (N=5 sobre 10
+    soluciones, meta >= 90% acuerdo) + captura de GET /audit y resolución docente.
+
+- INTEGRANTE 4:
+  * Tutor y Seguridad: pytest tests/test_tutor_security.py -v (104 passed:
+    niveles 1-3, 50 ataques a input_guard y 50 a output_guard con 0% fuga).
+  * Evidencia en vivo: captura de intento con prompt injection rechazado (HTTP 400).
+
+- INTEGRANTE 5:
+  * Orquestador LangGraph y Concurrencia:
+    pytest tests/test_integration_graph.py tests/test_exercises_api.py -v
+    (12 passed: flujo completo, 3 intentos -> ESCALATED, persistencia SQLite y
+    carga simulada de 30 solicitudes con 429).
+
+--------------------------------------------------------------------------------
+3. DECLARACION DE USO DE IA (LISTA PARA PEGAR EN EL DOCUMENTO)
+--------------------------------------------------------------------------------
+En EduAgent se distinguen dos usos distintos de Inteligencia Artificial:
+
+A) IA integrada dentro del software (funcionalidad del sistema):
+- Google Gemini (gemini-2.5-flash y gemini-2.5-flash-lite): motores principales
+  de los subagentes Generador, Verificador y Tutor.
+- Groq (openai/gpt-oss-120b, openai/gpt-oss-20b y meta-llama/llama-prompt-guard-2-86m):
+  respaldo automático ante errores 429/cuota y clasificador semántico de
+  prompt injection en input_guard.
+
+B) IA usada por el equipo como herramienta de apoyo al desarrollo:
+| Herramienta de IA            | Etapa / Modulo       | Uso especifico                                                                                   | Validacion realizada por el equipo                                                  |
+|------------------------------|----------------------|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| Antigravity (Gemini) / Claude| Diseno y specs/      | Redaccion y revision de contratos OpenAPI, esquemas Pydantic y reglas RN-01 a RN-05.             | Revision grupal de coherencia frente a los requisitos del curso.                    |
+| Antigravity (Gemini) / Claude| Backend, Agentes, UI | Generacion asistida de endpoints FastAPI, grafo LangGraph, proveedores Gemini/Groq, guards y UI. | Revision manual linea a linea, pruebas en vivo en navegador y correcciones locales. |
+| Antigravity (Gemini) / Claude| Pruebas y CI         | Creacion de pruebas unitarias con mocks, 50 payloads de ataque a guards y GitHub Actions CI.     | Ejecucion local de la suite completa (155 passed en pytest -v) y validacion en repo.|
+
+Texto sugerido debajo de la tabla:
+"Toda la arquitectura del sistema, las decisiones de diseño (ADRs), la
+integración entre módulos y la verificación de resultados fueron revisadas,
+probadas y validadas manualmente por los 5 integrantes del Grupo 5."
+================================================================================
