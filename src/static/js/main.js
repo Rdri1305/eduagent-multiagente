@@ -85,7 +85,6 @@ async function loadHealth() {
   const text = document.getElementById("health-text");
   try {
     const data = await checkHealth();
-    setState({ health: data });
     renderHealthUI(data);
   } catch (err) {
     if (pill && text) {
@@ -102,7 +101,6 @@ function setupProviderSelector() {
   selector.addEventListener("change", async () => {
     try {
       const data = await selectProvider(selector.value);
-      setState({ health: data });
       renderHealthUI(data);
       showToast("info", `Proveedor IA cambiado a: ${selector.value.toUpperCase()}`);
     } catch (err) {
