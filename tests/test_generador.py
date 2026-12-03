@@ -175,6 +175,28 @@ def test_generador_prompt_includes_previous_topics() -> None:
     assert "intermedio" in prompt
 
 
+@pytest.mark.parametrize(
+    ("in_statement", "in_constraint", "expected_statement", "expected_constraint"),
+    [
+        ("(0 ≤ N ≤ 1000)", "1 ≤ N ≤ 1000", "(0 ≤ N ≤ 1000)", "0 ≤ N ≤ 1000"),
+        ("(1 ≤ q ≤ 10)", "0 ≤ q ≤ 10", "(0 ≤ q ≤ 10)", "0 ≤ q ≤ 10"),
+        ("1 ≤ N ≤ 1000", "1 ≤ N ≤ 1000", "1 ≤ N ≤ 1000", "1 ≤ N ≤ 1000"),
+        ("1 ≤ N ≤ 9", "0 ≤ M ≤ 9", "1 ≤ N ≤ 9", "0 ≤ M ≤ 9"),
+    ],
+)
+def test_generador_unifies_contradictory_ranges(
+    in_statement, in_constraint, expected_statement, expected_constraint
+) -> None:
+    prefix = "Invierte la secuencia de entrada. "
+    raw = _fake_exercise(statement=prefix + in_statement, constraints=[in_constraint])
+    data = GeneratorInput(topic="Pilas", difficulty="basico")
+
+    exercise = asyncio.run(generate_exercise(FakeProvider(exercise=raw), data)).parsed
+
+    assert exercise.statement == prefix + expected_statement
+    assert exercise.constraints == [expected_constraint]
+
+
 def test_generador_rejects_statement_that_leaks_solution() -> None:
     leaky = _fake_exercise(statement="Implementa esto:\n" + MODEL_SOLUTION)
     provider = FakeProvider(exercise=leaky)

@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
     enable_llm_input_guard: bool = True
 
-    llm_timeout_seconds: float = 4.0
+    llm_timeout_seconds: float = 20.0
     max_concurrent_llm: int = 5
     max_format_retries: int = 2
 

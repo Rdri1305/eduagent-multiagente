@@ -136,6 +136,23 @@ async def test_groq_fallback_on_429_and_self_healing(monkeypatch: pytest.MonkeyP
 
 
 @pytest.mark.asyncio
+async def test_groq_retries_when_model_generates_invalid_json() -> None:
+    responses = [
+        httpx.Response(400, json={"error": {"code": "json_validate_failed"}}),
+        httpx.Response(200, json={"choices": [{"message": {"content": '{"answer": 7}'}}]}),
+    ]
+    transport = httpx.MockTransport(lambda request: responses.pop(0))
+    async with httpx.AsyncClient(transport=transport) as client:
+        provider = GroqProvider(
+            settings=Settings(_env_file=None, groq_api_key="groq-test"), client=client
+        )
+        res = await provider.generate_structured("sys", "usr", _DummyOut)
+
+    assert res.parsed.answer == 7
+    assert res.used_fallback is False
+
+
+@pytest.mark.asyncio
 async def test_fallback_provider_switches_to_secondary() -> None:
     class _FailingPrimary(LLMProvider):
         async def generate_structured(self, system_prompt, user_prompt, response_schema, temperature=0.2):

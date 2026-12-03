@@ -5,6 +5,7 @@ Recibe un `GeneratorInput` y devuelve un `ExerciseInternalSchema` completo
 pública sin esos campos se hace con `to_public_schema`.
 """
 
+import re
 import uuid
 
 from src.providers.base import LLMProvider, LLMResult, LLMUpstreamError
@@ -51,6 +52,8 @@ dentro de statement.
 3. No generes ejercicios fuera del tema solicitado ni fuera del curso Estructuras de Datos.
 4. Ajusta la complejidad del reto al nivel de dificultad indicado.
 5. Escribe todo en español.
+6. Coherencia: los rangos de entrada deben ser idénticos en statement y en constraints, y \
+todos los casos de sample_cases y critical_cases deben cumplirlos.
 """
 
 
@@ -89,6 +92,20 @@ def statement_leaks_solution(exercise: ExerciseInternalSchema) -> bool:
     return len(leaked) >= 2
 
 
+def unify_ranges(exercise: ExerciseInternalSchema) -> ExerciseInternalSchema:
+    """Si un texto dice "0 ≤ N" y el otro "1 ≤ N", deja ambos en "0 ≤ N".
+
+    El LLM a veces se contradice entre el enunciado y las restricciones.
+    """
+    statement, constraints = exercise.statement, list(exercise.constraints)
+    for var in re.findall(r"\b0 ≤ (\w+)", " ".join([statement, *constraints])):
+        one = rf"\b1 ≤ {var}\b"
+        zero = f"0 ≤ {var}"
+        statement = re.sub(one, zero, statement)
+        constraints = [re.sub(one, zero, c) for c in constraints]
+    return exercise.model_copy(update={"statement": statement, "constraints": constraints})
+
+
 async def generate_exercise(
     provider: LLMProvider, data: GeneratorInput
 ) -> LLMResult[ExerciseInternalSchema]:
@@ -111,6 +128,7 @@ async def generate_exercise(
             "difficulty": data.difficulty,
         }
     )
+    exercise = unify_ranges(exercise)
     if statement_leaks_solution(exercise):
         raise LLMUpstreamError(
             "El Generador incluyó la solución modelo dentro del enunciado.",
