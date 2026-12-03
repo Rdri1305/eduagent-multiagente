@@ -22,5 +22,5 @@
 
 ## 4. Manejo de Fallos
 - Error de validación Pydantic -> reintento automático con detalle del error (`MAX_FORMAT_RETRIES = 2`).
-- HTTP `429` o timeout (`> 4.0 s`) -> delegado al puerto `LLMProvider` (backoff + conmutación a `gemini-2.5-flash-lite`).
+- HTTP `429` o timeout (`> 20.0 s`) -> delegado al puerto `LLMProvider` (backoff + conmutación a `gemini-2.5-flash-lite`).
 - Agotamiento de reintentos -> registra `ERROR_SCHEMA` o `ERROR_429` en `TrazaAuditoria` y retorna error controlado HTTP `503`.

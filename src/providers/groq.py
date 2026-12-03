@@ -15,8 +15,11 @@ from src.providers.quota import get_quota_tracker
 T = TypeVar("T", bound=BaseModel)
 
 
-def _is_transient_status(status_code: int) -> bool:
-    return status_code in (429, 500, 502, 503, 504)
+def _is_retryable(response: httpx.Response) -> bool:
+    """Errores que conviene reintentar: saturación o JSON mal generado por el modelo."""
+    if response.status_code in (429, 500, 502, 503, 504):
+        return True
+    return response.status_code == 400 and "json_validate_failed" in response.text
 
 
 class GroqProvider(LLMProvider):
@@ -100,7 +103,7 @@ class GroqProvider(LLMProvider):
                 return data, primary, False
             except httpx.HTTPStatusError as exc:
                 last_exc = exc
-                if not _is_transient_status(exc.response.status_code):
+                if not _is_retryable(exc.response):
                     raise LLMUpstreamError(f"Error no recuperable en Groq: {exc}") from exc
                 if attempt == 0:
                     await asyncio.sleep(0.5)

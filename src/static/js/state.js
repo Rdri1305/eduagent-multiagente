@@ -1,5 +1,4 @@
 const state = {
-  health: null,
   session: null,
   activeExercise: null,
   lastAttempt: null,
@@ -15,9 +14,10 @@ export function getState() {
 }
 
 export function setState(partial) {
+  const prevState = { ...state };
   Object.assign(state, partial);
   for (const listener of listeners) {
-    listener(state);
+    listener(state, prevState);
   }
 }
 

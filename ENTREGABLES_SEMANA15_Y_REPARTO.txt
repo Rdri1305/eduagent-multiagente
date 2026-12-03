@@ -43,13 +43,13 @@ Cada integrante ejecuta su suite, toma captura de consola/navegador/Swagger y
 redacta un párrafo breve de resultado:
 
 - INTEGRANTE 1:
-  * Suite completa: pytest -v (155 passed) + captura de la barra superior con
+  * Suite completa: pytest -v (160 passed) + captura de la barra superior con
     visor de cuota y selector Auto/Gemini/Groq.
   * Pruebas base y proveedores: pytest tests/test_base_*.py -v (Gemini, Groq,
     FallbackProvider, QuotaTracker, Prompt Guard, API y DB).
 
 - INTEGRANTE 2:
-  * Generador y sesiones: pytest tests/test_generador.py -v (11 passed).
+  * Generador y sesiones: pytest tests/test_generador.py -v (15 passed).
   * Evidencia en vivo/Swagger: captura de POST /sessions y
     POST /sessions/{id}/exercises mostrando que NO expone model_solution.
 
@@ -87,7 +87,7 @@ B) IA usada por el equipo como herramienta de apoyo al desarrollo:
 |------------------------------|----------------------|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | Antigravity (Gemini) / Claude| Diseno y specs/      | Redaccion y revision de contratos OpenAPI, esquemas Pydantic y reglas RN-01 a RN-05.             | Revision grupal de coherencia frente a los requisitos del curso.                    |
 | Antigravity (Gemini) / Claude| Backend, Agentes, UI | Generacion asistida de endpoints FastAPI, grafo LangGraph, proveedores Gemini/Groq, guards y UI. | Revision manual linea a linea, pruebas en vivo en navegador y correcciones locales. |
-| Antigravity (Gemini) / Claude| Pruebas y CI         | Creacion de pruebas unitarias con mocks, 50 payloads de ataque a guards y GitHub Actions CI.     | Ejecucion local de la suite completa (155 passed en pytest -v) y validacion en repo.|
+| Antigravity (Gemini) / Claude| Pruebas y CI         | Creacion de pruebas unitarias con mocks, 50 payloads de ataque a guards y GitHub Actions CI.     | Ejecucion local de la suite completa (160 passed en pytest -v) y validacion en repo.|
 
 Texto sugerido debajo de la tabla:
 "Toda la arquitectura del sistema, las decisiones de diseño (ADRs), la
