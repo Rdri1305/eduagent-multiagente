@@ -50,7 +50,7 @@ def main() -> None:
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    api = httpx.Client(base_url=f"{args.url}/api/v1", timeout=120)
+    api = httpx.Client(base_url=f"{args.url}/api/v1", timeout=300)
     tiempos = defaultdict(list)
     resultados = defaultdict(int)
     sesiones = []

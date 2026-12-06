@@ -23,9 +23,12 @@ def _is_retryable(response: httpx.Response) -> bool:
 
 
 def _retry_delay(response: httpx.Response) -> float:
-    """Segundos que Groq pide esperar (cabecera retry-after), con un máximo de 25."""
+    """Segundos que Groq pide esperar (retry-after), con un máximo de 8.
+
+    Si pide más, conviene pasar al modelo de respaldo en vez de dejar esperando al estudiante.
+    """
     try:
-        return min(float(response.headers["retry-after"]) + 0.5, 25.0)
+        return min(float(response.headers["retry-after"]) + 0.5, 8.0)
     except (KeyError, ValueError):
         return 0.5
 
