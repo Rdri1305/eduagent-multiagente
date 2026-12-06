@@ -13,6 +13,15 @@ from src.config import get_settings
 from src.db.database import init_db
 
 
+class FreshStaticFiles(StaticFiles):
+    """Hace que el navegador revise si hay una versión nueva de la interfaz."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Inicializa la base de datos al arrancar la aplicación."""
@@ -36,7 +45,7 @@ def create_app() -> FastAPI:
 
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():
-        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+        app.mount("/", FreshStaticFiles(directory=str(static_dir), html=True), name="static")
     return app
 
 
