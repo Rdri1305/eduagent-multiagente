@@ -188,8 +188,8 @@ export function initTeacherPanel(container, { onNotify, onError }) {
             teacher_id: teacherId,
             teacher_note: teacherNote,
           });
-          onNotify("success", `Ejercicio ${exId} marcado como revisado.`);
           await fetchAudit();
+          onNotify("success", `Ejercicio ${exId} marcado como revisado por el docente.`);
         } catch (err) {
           onError(err);
         }

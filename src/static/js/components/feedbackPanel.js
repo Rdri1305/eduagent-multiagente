@@ -76,9 +76,7 @@ export function initFeedbackPanel(container) {
           ${renderRubricBar("Razonamiento y Eficiencia (30%)", ev.rubric.reasoning, 30)}
           ${renderRubricBar("Claridad (20%)", ev.rubric.clarity, 20)}
 
-          <div class="statement-box" style="margin-top:0.85rem;">
-            <strong>Diagnóstico:</strong> ${escapeHtml(ev.diagnostics.summary)}
-          </div>
+          <div class="statement-box" style="margin-top:0.85rem;"><strong>Diagnóstico:</strong> ${escapeHtml(ev.diagnostics.summary)}</div>
           <h3 style="font-size:0.88rem; margin-bottom:0.35rem;">Casos borde fallidos</h3>
           ${failedCasesHtml}
         `
