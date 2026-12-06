@@ -21,7 +21,10 @@ def _level_instructions(data: TutorInput) -> str:
             "Nivel de pista 1 (Recordatorio teórico y pregunta socrática):\n"
             f"- Ofrece un recordatorio teórico claro sobre los conceptos clave: {concepts}.\n"
             "- Formula una pregunta reflexiva/abierta que ayude al estudiante a razonar sobre el problema.\n"
-            "- NO señales la línea exacta del error ni escribas código."
+            "- NO señales la línea exacta del error ni escribas código.\n"
+            "- NO menciones pasos, operaciones ni la estrategia para resolver este ejercicio: "
+            "explica el concepto en general, con un ejemplo de otro contexto.\n"
+            "- La pregunta debe hacerle pensar en el concepto, no en cómo resolver el ejercicio."
         )
 
     if data.hint_level == 2:

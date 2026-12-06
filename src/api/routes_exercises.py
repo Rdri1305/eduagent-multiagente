@@ -78,7 +78,7 @@ def get_graph_agents():
     if isinstance(provider, UnconfiguredProvider):
         raise HTTPException(
             status_code=503,
-            detail="GEMINI_API_KEY no esta configurada en el archivo .env.",
+            detail="No hay API key configurada (GEMINI_API_KEY o GROQ_API_KEY) en el archivo .env.",
         )
     return build_graph_agents(provider)
 
@@ -145,7 +145,7 @@ def submit_attempt(
         )
 
         register_execution(
-            db, exercise, "EVALUATE", elapsed_ms
+            db, exercise, "EVALUATE", elapsed_ms, agents.get("calls", ())
         )
 
         db.commit()
@@ -192,7 +192,7 @@ def request_hint(
         response = save_hint(db, exercise, result)
 
         register_execution(
-            db, exercise, "HINT", elapsed_ms
+            db, exercise, "HINT", elapsed_ms, agents.get("calls", ())
         )
 
         db.commit()

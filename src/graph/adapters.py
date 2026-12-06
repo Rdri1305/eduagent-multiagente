@@ -5,7 +5,7 @@ from src.schemas.exercise import GeneratorInput
 from src.schemas.feedback import TutorInput
 
 
-def generate_node(provider, state):
+def generate_node(provider, state, calls):
     from src.agents.generador import generate_exercise
 
     data = GeneratorInput(
@@ -17,6 +17,7 @@ def generate_node(provider, state):
     result = asyncio.run(
         generate_exercise(provider, data)
     )
+    calls.append(("generador", result))
 
     return {
         "exercise_internal": result.parsed.model_dump(),
@@ -24,7 +25,7 @@ def generate_node(provider, state):
     }
 
 
-def verify_node(provider, state):
+def verify_node(provider, state, calls):
     from src.agents.verificador import verify_submission
 
     exercise = state["exercise_internal"]
@@ -40,6 +41,7 @@ def verify_node(provider, state):
     result = asyncio.run(
         verify_submission(provider, data)
     )
+    calls.append(("verificador", result))
 
     return {
         "evaluation": result.parsed.model_dump()
@@ -78,11 +80,12 @@ def input_guard_node(state):
     }
 
 
-def tutor_node(provider, state):
+def tutor_node(provider, state, calls):
     from src.agents.tutor import generate_hint
 
     data = build_tutor_input(state)
     result = asyncio.run(generate_hint(provider, data))
+    calls.append(("tutor", result))
     return {"feedback": result.parsed.model_dump()}
 
 
@@ -105,10 +108,13 @@ def output_guard_node(state):
 
 
 def build_graph_agents(provider):
+    # "calls" junta las llamadas a la IA de esta ejecución para registrarlas en TrazaAuditoria
+    calls = []
     return {
         "input_guard": input_guard_node,
-        "generator": lambda state: generate_node(provider, state),
-        "verifier": lambda state: verify_node(provider, state),
-        "tutor": lambda state: tutor_node(provider, state),
+        "generator": lambda state: generate_node(provider, state, calls),
+        "verifier": lambda state: verify_node(provider, state, calls),
+        "tutor": lambda state: tutor_node(provider, state, calls),
         "output_guard": output_guard_node,
+        "calls": calls,
     }

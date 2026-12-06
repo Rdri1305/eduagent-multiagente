@@ -29,17 +29,17 @@
 
 ---
 
-## 3. Matriz de Trazabilidad (`R1–R10` de la Guía)
+## 3. Matriz de Trazabilidad (`R1–R10` del enunciado del Trabajo Final)
 
-| Requisito Guía | Descripción | Cobertura en Especificación |
-| :--- | :--- | :--- |
-| **R1** | Agente principal + >= 2 subagentes con interfaces definidas | `05-agentes/` (Orquestador + Generador, Verificador, Tutor) |
-| **R2** | Orquestación (secuencial/condicional) | `06-grafo.md` (`StateGraph` LangGraph) |
-| **R3** | Integración de LLM + persistencia/APIs | `03-dominio.md` (SQLAlchemy), `04-api-openapi.yaml`, `LLMProvider` |
-| **R4** | Contratos de comunicación claros | `04-api-openapi.yaml` + esquemas Pydantic en `05-agentes/` |
-| **R5** | Patrones arquitectónicos aplicados | Mediator, State Machine, Puertos y Adaptadores (`LLMProvider`) |
-| **R6** | Gestión de errores (429, timeouts, JSON inválido) | `07-seguridad-errores.md` + `RN-04` |
-| **R7** | Seguridad y aprobación humana | `input_guard`, `output_guard`, aislamiento de Tutor y escalamiento al docente (`CU-05`) |
-| **R8** | Trazabilidad completa | Entidad `TrazaAuditoria` + `GET /audit` (`RF-06`, `RNF-05`) |
-| **R9** | Pruebas unitarias, integración, errores y métricas | Sección 2 de este documento (`08-calidad-pruebas.md`) |
-| **R10** | Justificación arquitectónica y alternativas evaluadas | `09-decisiones.md` (ADRs) |
+| Req. | Enunciado | Cómo lo cumple EduAgent | Evidencia |
+| :--- | :--- | :--- | :--- |
+| **R1** | Identificación del problema | Problema, usuarios (estudiante y docente), requisitos y restricciones | `00-vision.md`, `01-historias-usuario.md` |
+| **R2** | Agente principal | Orquestador determinista en LangGraph: recibe la solicitud, decide la ruta, delega y consolida | `05-agentes/orquestador.md`, `src/graph/workflow.py` |
+| **R3** | Al menos dos subagentes especializados | Generador, Verificador y Tutor, cada uno con contrato Pydantic de entrada y salida | `05-agentes/`, `src/agents/` |
+| **R4** | Orquestación | `StateGraph` con rutas condicionales, contadores de intentos y pistas, y checkpoint en SQLite | `06-grafo.md`, `tests/test_integration_graph.py` |
+| **R5** | Integración tecnológica | Gemini y Groq tras el puerto `LLMProvider`, FastAPI y SQLite con SQLAlchemy | `src/providers/`, `04-api-openapi.yaml` |
+| **R6** | Gestión de errores | Respuestas inválidas (Self-Healing `RN-04`), 429 y timeouts con reintento y respaldo, resultados contradictorios rechazados por `RN-03`, límites de 3 intentos y 3 pistas | `07-seguridad-errores.md`, `tests/test_base_provider.py` |
+| **R7** | Seguridad y control | `input_guard` (patrones y Prompt Guard), `output_guard`, Tutor sin acceso a la solución, aprobación humana del docente en casos escalados | `tests/test_tutor_security.py` (50 ataques), `POST /audit/escalations/{id}/resolve` |
+| **R8** | Persistencia y trazabilidad | Sesiones, intentos, evaluaciones y pistas en SQLite; `TrazaAuditoria` por subagente con modelo, latencia y tokens | `03-dominio.md`, `GET /audit` |
+| **R9** | Pruebas y evaluación | Pruebas unitarias por subagente, integración del grafo, errores (429, 30 solicitudes), calibración N=5 y métricas reales | `tests/`, `scripts/medir_metricas.py` |
+| **R10** | Justificación arquitectónica | ADRs con alternativas evaluadas, ventajas y limitaciones | `09-decisiones.md` |

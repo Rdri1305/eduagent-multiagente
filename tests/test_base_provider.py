@@ -135,6 +135,16 @@ async def test_groq_fallback_on_429_and_self_healing(monkeypatch: pytest.MonkeyP
     ]
 
 
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [({"retry-after": "3"}, 3.5), ({"retry-after": "120"}, 25.0), ({}, 0.5)],
+)
+def test_groq_waits_what_the_api_asks(headers, expected) -> None:
+    from src.providers.groq import _retry_delay
+
+    assert _retry_delay(httpx.Response(429, headers=headers)) == expected
+
+
 @pytest.mark.asyncio
 async def test_groq_retries_when_model_generates_invalid_json() -> None:
     responses = [

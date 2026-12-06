@@ -1,4 +1,4 @@
-"""Calibracion con API REAL (opcional). Gasta cuota de Gemini.
+"""Calibracion con API REAL (opcional). Gasta cuota de Gemini o Groq.
 
   pytest -m real_api -v -s
 
@@ -14,7 +14,7 @@ import pathlib
 import pytest
 
 from src.agents.verificador import verify_submission
-from src.providers.gemini import GeminiProvider
+from src.api.deps import get_llm_provider
 from src.schemas.evaluation import VerifierInput
 
 DATA = json.loads(
@@ -27,7 +27,7 @@ SLEEP = float(os.getenv("CALIBRATION_SLEEP", "0"))
 @pytest.mark.real_api
 @pytest.mark.asyncio
 async def test_acuerdo_90_por_ciento():
-    provider = GeminiProvider()
+    provider = get_llm_provider()
     agree = total = correct_vs_expected = 0
     for item in DATA:
         inp = VerifierInput(

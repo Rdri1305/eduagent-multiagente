@@ -22,6 +22,14 @@ def _is_retryable(response: httpx.Response) -> bool:
     return response.status_code == 400 and "json_validate_failed" in response.text
 
 
+def _retry_delay(response: httpx.Response) -> float:
+    """Segundos que Groq pide esperar (cabecera retry-after), con un máximo de 25."""
+    try:
+        return min(float(response.headers["retry-after"]) + 0.5, 25.0)
+    except (KeyError, ValueError):
+        return 0.5
+
+
 class GroqProvider(LLMProvider):
     """Implementación de LLMProvider usando la API REST de Groq vía httpx."""
 
@@ -106,7 +114,7 @@ class GroqProvider(LLMProvider):
                 if not _is_retryable(exc.response):
                     raise LLMUpstreamError(f"Error no recuperable en Groq: {exc}") from exc
                 if attempt == 0:
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(_retry_delay(exc.response))
             except (httpx.TimeoutException, httpx.RequestError) as exc:
                 last_exc = exc
                 if attempt == 0:
