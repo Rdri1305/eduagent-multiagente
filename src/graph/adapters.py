@@ -25,7 +25,7 @@ def generate_node(provider, state, calls):
     }
 
 
-def verify_node(provider, state, calls):
+def verify_node(provider, state, calls, image=None):
     from src.agents.verificador import verify_submission
 
     exercise = state["exercise_internal"]
@@ -39,7 +39,7 @@ def verify_node(provider, state, calls):
     )
 
     result = asyncio.run(
-        verify_submission(provider, data)
+        verify_submission(provider, data, image=image)
     )
     calls.append(("verificador", result))
 
@@ -107,13 +107,13 @@ def output_guard_node(state):
     return {"feedback": safe_fb.model_dump()}
 
 
-def build_graph_agents(provider):
+def build_graph_agents(provider, image=None):
     # "calls" junta las llamadas a la IA de esta ejecución para registrarlas en TrazaAuditoria
     calls = []
     return {
         "input_guard": input_guard_node,
         "generator": lambda state: generate_node(provider, state, calls),
-        "verifier": lambda state: verify_node(provider, state, calls),
+        "verifier": lambda state: verify_node(provider, state, calls, image),
         "tutor": lambda state: tutor_node(provider, state, calls),
         "output_guard": output_guard_node,
         "calls": calls,

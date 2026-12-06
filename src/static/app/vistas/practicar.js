@@ -2,6 +2,7 @@ import { createExercise, requestHint, submitAttempt } from "../apiClient.js";
 import { icono } from "../iconos.js";
 import { interpretar } from "../interpretar.js";
 import { formatMarkdown } from "../markdown.js";
+import { toJpeg } from "../screenShare.js";
 import { escapeHtml, getState, setState, subscribe } from "../state.js";
 
 const ESTADOS = {
@@ -12,6 +13,13 @@ const ESTADOS = {
 };
 const NIVELES = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado" };
 const NIVEL_PISTA = { 1: "Pista 1: el concepto", 2: "Pista 2: dónde está el error", 3: "Pista 3: cómo plantearlo" };
+
+// Foto de la hoja: se reduce y se pasa a JPEG antes de enviarla (con más detalle que una
+// captura de pantalla, para que se lea la letra a mano).
+async function leerFoto(archivo) {
+  const bitmap = await createImageBitmap(archivo);
+  return toJpeg(bitmap, bitmap.width, bitmap.height, 1_600_000);
+}
 
 // La nota se muestra sobre 20, como en el colegio y la universidad.
 function nota(score, aprobada) {
@@ -33,6 +41,7 @@ function criterio(nombre, valor, max) {
 export function initPracticar(el, { onNotify, onError }) {
   let nivel = "";
   let borrador = "";
+  let foto = null;
   let idActual = null;
   let ocupado = "";
 
@@ -100,6 +109,7 @@ export function initPracticar(el, { onNotify, onError }) {
     if (ej.exercise_id !== idActual) {
       idActual = ej.exercise_id;
       borrador = "";
+      foto = null;
     }
     const [estado, claseEstado] = ESTADOS[ej.status] || [ej.status, ""];
     const activo = ej.status === "ACTIVE";
@@ -125,10 +135,17 @@ export function initPracticar(el, { onNotify, onError }) {
       ${ejemplos ? `<div><h3>Ejemplos</h3><table><thead><tr><th>Entrada</th><th>Salida esperada</th></tr></thead><tbody>${ejemplos}</tbody></table></div>` : ""}
       <div class="campo">
         <label for="respuesta">Tu respuesta</label>
-        <textarea id="respuesta" class="respuesta" maxlength="8000" placeholder="Escribe tu respuesta y cómo llegaste a ella" ${activo ? "" : "disabled"}>${escapeHtml(borrador)}</textarea>
+        <textarea id="respuesta" class="respuesta" maxlength="8000" placeholder="Escribe tu respuesta y cómo llegaste a ella. Si lo resolviste en tu cuaderno, sube una foto de tu hoja." ${activo ? "" : "disabled"}>${escapeHtml(borrador)}</textarea>
+        ${foto ? `<div class="adjunto">
+          <img src="${foto}" alt="Foto de tu hoja" />
+          <span>${ocupado === "intento" ? "Leyendo tu hoja..." : "Se enviará con tu respuesta"}</span>
+          ${ocupado ? "" : `<button type="button" class="btn btn-texto" id="quitar-foto">Quitar</button>`}
+        </div>` : ""}
       </div>
       <div class="botones">
         <button type="button" class="btn btn-tinta" id="btn-intento" ${activo && !ocupado ? "" : "disabled"}>${ocupado === "intento" ? "Revisando tu respuesta..." : "Enviar respuesta"}</button>
+        ${activo ? `<button type="button" class="btn btn-borde" id="btn-foto" ${ocupado ? "disabled" : ""}>${icono.imagen}${foto ? "Cambiar foto" : "Subir foto de tu hoja"}</button>
+        <input type="file" id="archivo-foto" accept="image/*" hidden />` : ""}
         <button type="button" class="btn btn-resaltar" id="btn-pedir-pista" ${activo && !ocupado && ej.hints_given < 3 ? "" : "disabled"}>${icono.pista}${ocupado === "pista" ? "Pensando una pista..." : "Pedir pista"}</button>
       </div>
       ${ev || pista || ej.status === "ESCALATED" ? `<div class="correccion">
@@ -157,22 +174,47 @@ export function initPracticar(el, { onNotify, onError }) {
 
     const resp = $("#respuesta");
     resp?.addEventListener("input", () => (borrador = resp.value));
+    resp?.addEventListener("paste", (e) => {
+      const archivo = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+      if (!archivo) return;
+      e.preventDefault();
+      ponerFoto(archivo);
+    });
+    $("#btn-foto")?.addEventListener("click", () => $("#archivo-foto").click());
+    $("#archivo-foto")?.addEventListener("change", (e) => {
+      const archivo = e.target.files[0];
+      if (archivo) ponerFoto(archivo);
+    });
+    $("#quitar-foto")?.addEventListener("click", () => {
+      foto = null;
+      pintar();
+    });
     $("#btn-intento")?.addEventListener("click", enviar);
     $("#btn-pedir-pista")?.addEventListener("click", pedirPista);
+  }
+
+  async function ponerFoto(archivo) {
+    try {
+      foto = await leerFoto(archivo);
+      pintar();
+    } catch {
+      onNotify("error", "No se pudo abrir esa imagen. Prueba con una foto en JPG o PNG.");
+    }
   }
 
   async function enviar() {
     const ej = getState().activeExercise;
     const texto = borrador.trim();
-    if (!texto) {
-      onNotify("warning", "Escribe tu respuesta antes de enviarla.");
+    if (!texto && !foto) {
+      onNotify("warning", "Escribe tu respuesta o sube una foto de tu hoja.");
       $("#respuesta")?.focus();
       return;
     }
     ocupado = "intento";
     pintar();
     try {
-      const r = await submitAttempt(ej.exercise_id, { source_code: texto });
+      const r = await submitAttempt(ej.exercise_id, { source_code: texto, image: foto || undefined });
+      foto = null;
       const s = getState().session;
       setState({
         session: s ? { ...s, current_difficulty: r.next_recommended_difficulty } : s,

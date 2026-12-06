@@ -357,3 +357,6 @@ th { font-weight: 600; color: var(--lapiz); }
 .otra-materia .fila { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .otra-materia .fila input { flex: 1 1 220px; }
 .dialogo .salir { justify-self: start; color: var(--lapiz); }
+
+.ejercicio .adjunto { margin-top: 0.6rem; }
+.ejercicio .adjunto img { height: 72px; }

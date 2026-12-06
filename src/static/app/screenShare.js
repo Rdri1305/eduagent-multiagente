@@ -2,8 +2,8 @@
 
 const MAX_PIXELS = 800_000; // Más grande gasta más cuota por mensaje
 
-export function toJpeg(source, width, height) {
-  const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (width * height)));
+export function toJpeg(source, width, height, maxPixels = MAX_PIXELS) {
+  const scale = Math.min(1, Math.sqrt(maxPixels / (width * height)));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
