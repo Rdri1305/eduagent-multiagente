@@ -1,5 +1,6 @@
 """Endpoints de sesiones y generación de ejercicios (Parte 2 — CU-01)."""
 
+import asyncio
 import time
 import uuid
 from uuid import UUID
@@ -10,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.agents.generador import AGENT_NAME, generate_exercise
+from src.agents.guards import input_guard
 from src.api.deps import get_llm_provider
 from src.db.database import get_db
 from src.db.models import Ejercicio, Estudiante, SesionAprendizaje
@@ -29,6 +31,7 @@ from src.schemas import (
 router = APIRouter(prefix="/sessions")
 
 _ERROR_RESPONSES = {
+    400: {"model": ErrorResponse, "description": "Tema rechazado por input_guard"},
     404: {"model": ErrorResponse, "description": "Sesión no encontrada"},
     503: {"model": ErrorResponse, "description": "Proveedor IA no disponible"},
 }
@@ -142,6 +145,10 @@ async def create_exercise(
     sesion = db.get(SesionAprendizaje, session_id)
     if sesion is None:
         return _error(404, "SESSION_NOT_FOUND", f"La sesión {session_id} no existe.")
+
+    passed, _ = await asyncio.to_thread(input_guard, "GENERATE", None, payload.topic)
+    if not passed:
+        return _error(400, "INPUT_REJECTED_SECURITY", "El tema fue rechazado por seguridad.")
 
     generator_input = GeneratorInput(
         topic=payload.topic.strip(),
