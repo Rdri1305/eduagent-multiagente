@@ -31,40 +31,28 @@ class FallbackProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.2,
+        image: Optional[str] = None,
     ) -> LLMResult[T]:
         pref = self.preference_fn() if self.preference_fn else "auto"
+        call = {
+            "system_prompt": system_prompt,
+            "user_prompt": user_prompt,
+            "response_schema": response_schema,
+            "temperature": temperature,
+        }
+        if image:
+            call["image"] = image
 
         if pref == "gemini":
-            return await self.primary.generate_structured(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                response_schema=response_schema,
-                temperature=temperature,
-            )
-
+            return await self.primary.generate_structured(**call)
         if pref == "groq":
-            return await self.secondary.generate_structured(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                response_schema=response_schema,
-                temperature=temperature,
-            )
+            return await self.secondary.generate_structured(**call)
 
         try:
-            return await self.primary.generate_structured(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                response_schema=response_schema,
-                temperature=temperature,
-            )
+            return await self.primary.generate_structured(**call)
         except LLMUpstreamError as primary_exc:
             try:
-                result = await self.secondary.generate_structured(
-                    system_prompt=system_prompt,
-                    user_prompt=user_prompt,
-                    response_schema=response_schema,
-                    temperature=temperature,
-                )
+                result = await self.secondary.generate_structured(**call)
                 result.used_fallback = True
                 return result
             except LLMUpstreamError as secondary_exc:

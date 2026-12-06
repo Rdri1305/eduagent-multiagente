@@ -162,6 +162,22 @@ class FeedbackPedagogico(Base):
     ejercicio: Mapped["Ejercicio"] = relationship(back_populates="feedbacks")
 
 
+class MensajeChat(Base):
+    """Conversación con el Asistente de Estudio (solo texto, sin capturas)."""
+
+    __tablename__ = "mensajes_chat"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sesion_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("sesiones_aprendizaje.id"), nullable=False
+    )
+    rol: Mapped[str] = mapped_column(String(20), nullable=False)
+    contenido: Mapped[str] = mapped_column(Text, nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utc_now, nullable=False
+    )
+
+
 class TrazaAuditoria(Base):
     __tablename__ = "trazas_auditoria"
 

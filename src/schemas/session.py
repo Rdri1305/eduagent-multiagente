@@ -12,6 +12,7 @@ class CreateSessionRequest(BaseModel):
 
     student_name: str = Field(min_length=2, max_length=120)
     student_email: EmailStr
+    course: str = Field(default="Estructuras de Datos", min_length=2, max_length=80)
     initial_difficulty: Difficulty = "basico"
 
 

@@ -120,6 +120,7 @@ def create_session(
 
     sesion = SesionAprendizaje(
         estudiante_id=estudiante.id,
+        curso=payload.course.strip(),
         dificultad_actual=payload.initial_difficulty,
     )
     db.add(sesion)

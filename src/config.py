@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_primary_model: str = "openai/gpt-oss-120b"
     groq_fallback_model: str = "openai/gpt-oss-20b"
+    groq_vision_model: str = "qwen/qwen3.8-27b"
     groq_guard_model: str = "meta-llama/llama-prompt-guard-2-86m"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     enable_llm_input_guard: bool = True

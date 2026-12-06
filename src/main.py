@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from src.api.routes_audit import router as audit_router
+from src.api.routes_chat import router as chat_router
 from src.api.routes_exercises import router as exercises_router
 from src.api.routes_health import router as health_router
 from src.api.routes_sessions import router as sessions_router
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router, prefix=settings.api_prefix)
     app.include_router(sessions_router, prefix=settings.api_prefix)
+    app.include_router(chat_router, prefix=settings.api_prefix)
     app.include_router(exercises_router, prefix=settings.api_prefix)
     app.include_router(audit_router, prefix=settings.api_prefix)
 

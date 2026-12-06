@@ -52,19 +52,26 @@ class GroqProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float,
+        image: Optional[str] = None,
     ) -> dict[str, Any]:
         schema_json = json.dumps(response_schema.model_json_schema(), ensure_ascii=False)
         full_system = (
             f"{system_prompt}\n\n"
             f"Responde ÚNICAMENTE con un objeto JSON válido que cumpla este esquema:\n{schema_json}"
         )
+        content: Any = user_prompt
+        if image:
+            content = [
+                {"type": "text", "text": user_prompt},
+                {"type": "image_url", "image_url": {"url": image}},
+            ]
         payload = {
             "model": model_name,
             "temperature": temperature,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": full_system},
-                {"role": "user", "content": user_prompt},
+                {"role": "user", "content": content},
             ],
         }
         headers = {
@@ -100,16 +107,19 @@ class GroqProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float,
+        image: Optional[str] = None,
     ) -> tuple[dict[str, Any], str, bool]:
         primary = self.settings.groq_primary_model
         fallback = self.settings.groq_fallback_model
+        if image:  # Los modelos de texto no leen imágenes
+            primary = fallback = self.settings.groq_vision_model
         last_exc: Optional[Exception] = None
 
         for attempt in range(2):
             try:
                 async with self.semaphore:
                     data = await self._post_chat(
-                        primary, system_prompt, user_prompt, response_schema, temperature
+                        primary, system_prompt, user_prompt, response_schema, temperature, image
                     )
                 return data, primary, False
             except httpx.HTTPStatusError as exc:
@@ -126,7 +136,7 @@ class GroqProvider(LLMProvider):
         try:
             async with self.semaphore:
                 data = await self._post_chat(
-                    fallback, system_prompt, user_prompt, response_schema, temperature
+                    fallback, system_prompt, user_prompt, response_schema, temperature, image
                 )
             return data, fallback, True
         except Exception as exc:
@@ -140,6 +150,7 @@ class GroqProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.2,
+        image: Optional[str] = None,
     ) -> LLMResult[T]:
         """Genera salida estructurada en Groq con validación Pydantic y Self-Healing."""
         start = time.perf_counter()
@@ -154,6 +165,7 @@ class GroqProvider(LLMProvider):
                 user_prompt=current_prompt,
                 response_schema=response_schema,
                 temperature=temperature,
+                image=image,
             )
             used_fallback = used_fallback or step_fallback
 
