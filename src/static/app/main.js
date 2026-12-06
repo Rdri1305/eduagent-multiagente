@@ -1,5 +1,6 @@
 import { createSession } from "./apiClient.js";
 import { icono } from "./iconos.js";
+import { interpretar } from "./interpretar.js";
 import { escapeHtml, setState, subscribe } from "./state.js";
 import { initDocente } from "./vistas/docente.js";
 import { initEstudiar } from "./vistas/estudiar.js";
@@ -100,6 +101,7 @@ function bienvenida() {
         <div class="campo">
           <label for="materia">Materia o curso</label>
           <input id="materia" type="text" required minlength="2" maxlength="80" placeholder="Por ejemplo: Química, Historia del Perú, Cálculo" />
+          <div class="eleccion" id="eleccion-materia" hidden></div>
           <div class="opciones" id="materias">
             ${MATERIAS.map((m) => `<button type="button" class="opcion" data-materia="${m}">${m}</button>`).join("")}
           </div>
@@ -140,14 +142,21 @@ function bienvenida() {
     }
     const boton = form.querySelector('button[type="submit"]');
     boton.disabled = true;
-    boton.textContent = "Preparando tu cuaderno...";
+    boton.textContent = "Revisando la materia...";
     try {
+      const elegida = await interpretar(materia.value.trim(), {
+        tipo: "materia",
+        caja: form.querySelector("#eleccion-materia"),
+      });
+      materia.value = elegida.valor;
+      boton.textContent = "Preparando tu cuaderno...";
       const sesion = await createSession({
         student_name: nombre.value.trim(),
         student_email: correo.value.trim(),
-        course: materia.value.trim(),
+        course: elegida.valor,
         initial_difficulty: nivel,
       });
+      if (elegida.corregido) avisar("info", `Entendí: ${elegida.valor}`);
       sesion.student_name = nombre.value.trim();
       guardarSesion(sesion);
       iniciarApp(sesion);

@@ -275,3 +275,6 @@ th { font-weight: 600; color: var(--lapiz); }
   .correccion { grid-template-columns: 1fr; }
   .criterio { grid-template-columns: 100px 1fr 46px; }
 }
+
+/* Cuando no se entiende la materia o el tema, se ofrecen opciones */
+.eleccion { background: var(--resaltador-suave); border-radius: var(--radio-control); padding: 0.9rem 1rem; display: grid; gap: 0.6rem; justify-items: start; }

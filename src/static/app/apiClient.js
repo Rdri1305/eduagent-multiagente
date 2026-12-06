@@ -73,6 +73,10 @@ export function createSession(payload) {
   });
 }
 
+export function interpretText(payload) {
+  return request("/interpret", { method: "POST", body: JSON.stringify(payload) });
+}
+
 export function sendChat(sessionId, payload) {
   return request(`/sessions/${encodeURIComponent(sessionId)}/chat`, {
     method: "POST",

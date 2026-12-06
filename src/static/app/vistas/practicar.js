@@ -1,5 +1,6 @@
 import { createExercise, requestHint, submitAttempt } from "../apiClient.js";
 import { icono } from "../iconos.js";
+import { interpretar } from "../interpretar.js";
 import { formatMarkdown } from "../markdown.js";
 import { escapeHtml, getState, setState, subscribe } from "../state.js";
 
@@ -47,6 +48,7 @@ export function initPracticar(el, { onNotify, onError }) {
           <label for="tema">Tema</label>
           <input id="tema" type="text" required minlength="2" maxlength="100" placeholder="Por ejemplo: ecuaciones de segundo grado" />
         </div>
+        <div class="eleccion" id="eleccion-tema" hidden></div>
         <div class="campo">
           <label id="dif-etiqueta">Dificultad</label>
           <div class="opciones" role="group" aria-labelledby="dif-etiqueta" id="dificultad">
@@ -197,9 +199,16 @@ export function initPracticar(el, { onNotify, onError }) {
     if (!tema.checkValidity()) return tema.reportValidity();
     const boton = $("#btn-crear");
     boton.disabled = true;
-    boton.textContent = "Preparando tu ejercicio...";
+    boton.textContent = "Revisando el tema...";
     try {
-      const payload = { topic: tema.value.trim() };
+      const elegido = await interpretar(tema.value.trim(), {
+        tipo: "tema",
+        materia: getState().session.course,
+        caja: $("#eleccion-tema"),
+      });
+      tema.value = elegido.valor;
+      boton.textContent = "Preparando tu ejercicio...";
+      const payload = { topic: elegido.valor };
       if (nivel) payload.difficulty = nivel;
       const ej = await createExercise(getState().session.session_id, payload);
       setState({ activeExercise: ej, lastAttempt: null, lastHint: null });
