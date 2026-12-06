@@ -28,8 +28,8 @@ Se ejecuta dentro del Orquestador sobre `FeedbackSchema` antes de devolverlo al 
 
 | Falla | Política de Recuperación | Límite | Estado en `TrazaAuditoria` |
 | :--- | :--- | :--- | :--- |
-| **HTTP 429 (Rate Limit)** | Backoff exponencial (`0.5 s`, `1.0 s`) + semáforo de concurrencia (`MAX_CONCURRENT_LLM = 5`). Si persiste, conmuta a `gemini-2.5-flash-lite`. | Máx. 2 reintentos en principal + 1 intento en respaldo | `ERROR_429` -> `FALLBACK_MODEL` |
-| **Timeout de API** | Timeout por llamada LLM de `20.0 s`. Si vence, reintenta 1 vez y luego conmuta a `gemini-2.5-flash-lite`. | `20.0 s` máximo por llamada. Es un tope de seguridad: generar un ejercicio tomó hasta `~9 s` en las mediciones. La meta de evaluación + pista sigue siendo `< 5.0 s` P90 | `ERROR_TIMEOUT` -> `FALLBACK_MODEL` |
+| **HTTP 429 (Rate Limit)** | Backoff exponencial (`0.5 s`, `1.0 s`) + semáforo de concurrencia (`MAX_CONCURRENT_LLM = 5`). Si persiste, conmuta a `gemini-3.1-flash-lite` (y a Groq si Gemini sigue saturado). | Máx. 2 reintentos en principal + 1 intento en respaldo | `ERROR_429` -> `FALLBACK_MODEL` |
+| **Timeout de API** | Timeout por llamada LLM de `20.0 s`. Si vence, reintenta 1 vez y luego conmuta a `gemini-3.1-flash-lite` (o Groq). | `20.0 s` máximo por llamada. Es un tope de seguridad: generar un ejercicio tomó hasta `~9 s` en las mediciones. La meta de evaluación + pista sigue siendo `< 5.0 s` P90 | `ERROR_TIMEOUT` -> `FALLBACK_MODEL` |
 | **JSON / Pydantic inválido** | *Self-Healing* (`RN-04`): reenvía al LLM el mensaje de `ValidationError` para autocorrección. | Máx. `2` reintentos de formato | `RETRY_FORMAT` -> `ERROR_SCHEMA` |
 | **Fallo total de proveedores** | No expone stacktrace. Retorna HTTP `503` con `error_code: "UPSTREAM_UNAVAILABLE"`. | N/A | `ERROR_429` / `ERROR_TIMEOUT` |
 

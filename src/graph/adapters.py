@@ -9,7 +9,7 @@ def generate_node(provider, state, calls):
     from src.agents.generador import generate_exercise
 
     data = GeneratorInput(
-        course="Estructuras de Datos",
+        course=state.get("course") or "Estructuras de Datos",
         topic=state["topic"],
         difficulty=state["difficulty"],
     )

@@ -32,7 +32,7 @@
 | :--- | :--- | :--- |
 | `id` | `UUID` (PK) | Identificador de sesión (usado también como `thread_id` en LangGraph) |
 | `estudiante_id` | `UUID` (FK -> `Estudiante`) | Dueño de la sesión |
-| `curso` | `String(80)` | Por defecto `"Estructuras de Datos"` |
+| `curso` | `String(80)` | Materia de estudio (por defecto `"Estructuras de Datos"`) |
 | `dificultad_actual` | `Dificultad` | Actualizada por `RN-05` |
 | `estado` | `EstadoSesion` | `ACTIVE` \| `FINISHED` |
 | `fecha_inicio` | `DateTime(UTC)` | Timestamp de creación |
@@ -55,6 +55,7 @@
 | `attempts_count` | `Int` | Pública | `0..3` (`RN-01`) |
 | `estado` | `EstadoEjercicio` | Pública | `ACTIVE` \| `SOLVED` \| `ESCALATED` \| `REVIEWED_BY_TEACHER` |
 | `nota_docente` | `Text` (nullable) | Pública | Comentario tras revisión humana |
+| `fecha_creacion` | `DateTime(UTC)` (nullable) | Pública | Marca temporal de creación (para ordenar historial) |
 
 ### `IntentoEntrega`
 | Campo | Tipo | Notas |
@@ -92,14 +93,23 @@
 | `explicacion_pedagogica` | `Text` | Pista sin código solución |
 | `temas_repaso` | `JSON[List[String]]` | Lecturas/temas recomendados |
 
+### `MensajeChat`
+| Campo | Tipo | Notas |
+| :--- | :--- | :--- |
+| `id` | `Int` (PK autoincremental) | Identificador secuencial del mensaje |
+| `sesion_id` | `UUID` (FK -> `SesionAprendizaje`) | Sesión a la que pertenece |
+| `rol` | `String(20)` | `"estudiante"` \| `"asistente"` |
+| `contenido` | `Text` | Texto del mensaje (nunca guarda imágenes) |
+| `fecha` | `DateTime(UTC)` | Marca temporal |
+
 ### `TrazaAuditoria`
 | Campo | Tipo | Notas |
 | :--- | :--- | :--- |
 | `id` | `UUID` (PK) | Identificador único |
 | `session_id` | `UUID` | Sesión asociada |
 | `step_id` | `String(64)` | Identificador del paso en el grafo |
-| `agente` | `String(40)` | `orquestador` \| `input_guard` \| `generador` \| `verificador` \| `tutor` \| `output_guard` |
-| `modelo_usado` | `String(60)` (nullable) | Ej. `gemini-2.5-flash`, `gemini-2.5-flash-lite` |
+| `agente` | `String(40)` | `orquestador` \| `input_guard` \| `generador` \| `verificador` \| `tutor` \| `output_guard` \| `asistente` |
+| `modelo_usado` | `String(60)` (nullable) | Ej. `gemini-3.5-flash-lite`, `openai/gpt-oss-120b` |
 | `latencia_ms` | `Int` | Duración en milisegundos |
 | `tokens_entrada` | `Int` (nullable) | Tokens prompt |
 | `tokens_salida` | `Int` (nullable) | Tokens completion |
@@ -115,5 +125,6 @@
 - `Ejercicio` `1` ── `*` `IntentoEntrega`
 - `IntentoEntrega` `1` ── `1` `EvaluacionAnalitica`
 - `EvaluacionAnalitica` `0..1` ── `1` `FeedbackPedagogico` (también puede generarse sin intento previo vía `/hints`)
+- `SesionAprendizaje` `1` ── `*` `MensajeChat`
 - `SesionAprendizaje` `1` ── `*` `TrazaAuditoria`
 - `Docente` revisa `Ejercicio` en estado `ESCALATED`

@@ -1,5 +1,7 @@
 """Endpoint del chat de estudio: coordina al Asistente y, si hace falta, al Generador."""
 
+import asyncio
+import re
 import time
 import uuid
 from uuid import UUID
@@ -9,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.agents.asistente import AGENT_NAME, answer_student
+from src.agents.guards import input_guard
 from src.api.deps import get_llm_provider
 from src.api.routes_sessions import (
     _ERROR_RESPONSES,
@@ -40,6 +43,25 @@ async def chat(
     sesion = db.get(SesionAprendizaje, session_id)
     if sesion is None:
         return _error(404, "SESSION_NOT_FOUND", f"La sesión {session_id} no existe.")
+
+    passed, reason = await asyncio.to_thread(input_guard, "EVALUATE", payload.message, None)
+    if passed and re.search(r"</\s*mensaje\s*>", payload.message, re.IGNORECASE):
+        passed = False
+        reason = "INPUT_REJECTED_SECURITY: Etiqueta de cierre </mensaje> no permitida."
+    if not passed:
+        log_trace(
+            db,
+            session_id=sesion.id,
+            step_id=f"input_guard-{uuid.uuid4().hex[:12]}",
+            agente="input_guard",
+            modelo_usado=None,
+            latencia_ms=0,
+            tokens_in=None,
+            tokens_out=None,
+            estado="REJECTED_GUARD",
+            detalle=reason,
+        )
+        return _error(400, "INPUT_REJECTED_SECURITY", "El mensaje fue rechazado por seguridad.")
 
     recent = db.scalars(
         select(MensajeChat)

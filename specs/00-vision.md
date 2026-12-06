@@ -6,10 +6,12 @@ En cursos universitarios masivos (más de 40 estudiantes por aula), el docente n
 2. Carece de rigor evaluativo al no aplicar una rúbrica estructurada ni validar casos críticos de forma sistemática.
 
 ## 2. Propuesta de Solución
-**EduAgent** es un sistema multiagente de apoyo académico adaptativo donde un **Agente Principal (Orquestador)** determinista coordina mediante **LangGraph** a tres subagentes especializados:
-- **Subagente Generador de Retos:** Crea ejercicios parametrizados por tema y dificultad con una solución modelo oculta.
-- **Subagente Verificador Lógico:** Evalúa la solución del estudiante frente a la solución modelo oculta y una rúbrica analítica (`50/30/20`).
+**EduAgent** es un sistema multiagente de apoyo académico adaptativo donde un **Agente Principal (Orquestador)** determinista coordina mediante **LangGraph** a subagentes especializados:
+- **Subagente Generador de Retos:** Crea ejercicios parametrizados por materia, tema y dificultad con una solución modelo oculta.
+- **Subagente Verificador Lógico:** Evalúa la solución del estudiante (código, texto o foto de hoja manuscrita) frente a la solución modelo oculta y una rúbrica analítica (`50/30/20`).
 - **Subagente Tutor Guía:** Entrega pistas socráticas progresivas (niveles 1, 2 y 3) sin tener acceso a la solución modelo.
+- **Subagente Asistente de Estudio:** Conversa sobre cualquier materia en modo guía (o revela la respuesta solo bajo solicitud explícita en ejercicios libres) y puede derivar al Generador si el estudiante pide practicar.
+- **Subagente Intérprete:** Normaliza materias y temas con errores de tipeo o abreviaturas y propone opciones ante ambigüedad.
 
 ## 3. Objetivos
 - **OE1 (Agentes Especializados):** Separar generación, verificación y tutoría en subagentes independientes con contratos estrictos.
@@ -17,19 +19,18 @@ En cursos universitarios masivos (más de 40 estudiantes por aula), el docente n
 - **OE3 (Spec-Driven):** Usar OpenAPI, Pydantic V2 y JSON Schema como única fuente de verdad.
 - **OE4 (Calidad Verificable):** Cumplir escenarios medibles de modificabilidad, confiabilidad, rendimiento y seguridad.
 
-## 4. Dentro del Alcance (MVP — Semana 14/15)
-- **Curso piloto:** *Estructuras de Datos* (ej. Árboles Binarios, Listas Enlazadas, Pilas/Colas, Grafos).
-- **Generación parametrizada:** Ejercicios en 3 niveles de dificultad (`basico`, `intermedio`, `avanzado`) con casos de ejemplo y solución modelo interna.
-- **Verificación lógica sin ejecución:** Análisis estático/semántico del código o pseudocódigo mediante LLM (sin ejecutar programas en servidor).
-- **Tutoría socrática multinivel:** 3 niveles de pistas graduales, sin revelar jamás la solución modelo.
+## 4. Dentro del Alcance (Versión Final)
+- **Soporte multimateria (curso piloto: *Estructuras de Datos*):** Sesiones adaptadas a cualquier materia (ciencias, letras, idiomas, programación) con intérprete tolerante a errores de tipeo y progreso guardado por correo y materia.
+- **Generación parametrizada:** Ejercicios en 3 niveles de dificultad (`basico`, `intermedio`, `avanzado`) con casos de ejemplo visibles (en programación) y solución modelo interna.
+- **Verificación lógica sin ejecución:** Análisis estático/semántico de código, texto o fotografía de hoja manuscrita mediante LLM (sin ejecutar programas en servidor).
+- **Tutoría socrática multinivel y chat de estudio:** 3 niveles de pistas graduales en ejercicios evaluados sin revelar jamás la solución modelo, más un chat de estudio en modo guía con soporte opcional de captura de pantalla.
 - **Adaptatividad de dificultad:** Ajuste automático del nivel sugerido según desempeño e intentos.
 - **Trazabilidad y Panel Docente:** Registro de sesiones, intentos, evaluaciones, consumo/latencia y consulta de casos escalados para revisión humana del docente.
-- **Persistencia MVP:** Base de datos relacional SQLite (migrable a PostgreSQL vía SQLAlchemy/Alembic).
-- **Proveedor IA MVP:** Google Gemini 2.5 Flash como principal y Gemini 2.5 Flash-Lite como respaldo ante errores HTTP 429/timeout (con puerto `LLMProvider` listo para Ollama local).
+- **Persistencia:** Base de datos relacional SQLite (migrable a PostgreSQL vía SQLAlchemy/Alembic) y checkpoints de LangGraph (`SqliteSaver`).
+- **Proveedores IA:** Google Gemini (`gemini-3.5-flash-lite` principal y `gemini-3.1-flash-lite` respaldo) con conmutación automática a Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` para visión y `meta-llama/llama-prompt-guard-2-86m` para guardia de entrada) detrás del puerto `LLMProvider`.
 
 ## 5. Fuera del Alcance
 - **Calificación oficial definitiva:** El sistema es formativo; no registra notas en actas académicas sin intervención del docente.
-- **Ejecución real de código:** Por seguridad y alcance del MVP, el sistema **no compila ni ejecuta** código enviado por el estudiante. *Limitación declarada:* la validez sintáctica (`syntax_valid`) y la complejidad detectada (`detected_complexity`) provienen del análisis del LLM, no de un compilador ni profiler.
-- **Evaluación multimedia:** No analiza imágenes, diagramas dibujados, audio ni video.
-- **Múltiples asignaturas simultáneas:** El banco conceptual y prompts se centran en *Estructuras de Datos*.
-- **Análisis de apuntes/PDFs externos:** No es un chatbot lector de documentos del navegador.
+- **Ejecución real de código:** Por seguridad y alcance del proyecto, el sistema **no compila ni ejecuta** código enviado por el estudiante. *Limitación declarada:* la validez sintáctica (`syntax_valid`) y la complejidad detectada (`detected_complexity`) provienen del análisis del LLM, no de un compilador ni profiler.
+- **Audio, video y almacenamiento de imágenes:** Aunque el sistema evalúa fotografías de hojas manuscritas y capturas de pantalla en memoria durante la petición, **no procesa audio ni video** y **no almacena imágenes** en la base de datos.
+- **Análisis de apuntes/PDFs externos:** No es un lector de documentos PDF del navegador.

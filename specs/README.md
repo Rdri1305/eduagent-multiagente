@@ -14,11 +14,11 @@
 | Archivo | Contenido |
 | :--- | :--- |
 | [`00-vision.md`](./00-vision.md) | Problema, objetivos, alcance, fuera de alcance y supuestos del MVP. |
-| [`01-historias-usuario.md`](./01-historias-usuario.md) | Historias de usuario (`HU-01` a `HU-08`) con criterios de aceptación (Dado/Cuando/Entonces) y trazabilidad con RF/CU/RN. |
+| [`01-historias-usuario.md`](./01-historias-usuario.md) | Historias de usuario (`HU-01` a `HU-11`) con criterios de aceptación (Dado/Cuando/Entonces) y trazabilidad con RF/CU/RN. |
 | [`02-reglas-negocio.md`](./02-reglas-negocio.md) | Reglas de negocio (`RN-01` a `RN-05`) incluyendo política anti-solución, pistas, rúbrica, validación y adaptatividad. |
 | [`03-dominio.md`](./03-dominio.md) | Modelo de dominio, entidades, enumeraciones, relaciones y separación público/interno. |
 | [`04-api-openapi.yaml`](./04-api-openapi.yaml) | Contrato OpenAPI 3.1 de los endpoints REST de FastAPI. |
-| [`05-agentes/`](./05-agentes/) | Contratos Pydantic, responsabilidades, límites y manejo de fallos por agente (`orquestador.md`, `generador.md`, `verificador.md`, `tutor.md`). |
+| [`05-agentes/`](./05-agentes/) | Contratos Pydantic, responsabilidades, límites y manejo de fallos por agente (`orquestador.md`, `generador.md`, `verificador.md`, `tutor.md`, `asistente.md`, `interprete.md`). |
 | [`06-grafo.md`](./06-grafo.md) | Definición del `StateGraph` de LangGraph: estado compartido (`TypedDict`), nodos, aristas condicionales y checkpointing. |
 | [`07-seguridad-errores.md`](./07-seguridad-errores.md) | `input_guard`, `output_guard`, manejo de HTTP 429, timeouts, límites de reintentos y trazabilidad. |
 | [`08-calidad-pruebas.md`](./08-calidad-pruebas.md) | Escenarios SEI de calidad, estrategia de pruebas (unitarias, integración, ataque, variabilidad LLM) y matriz de trazabilidad `R1–R10`. |

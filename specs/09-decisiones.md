@@ -13,13 +13,13 @@
   - *Router LLM:* Un modelo decide qué subagente llamar en cada turno.
 - **Justificación:** Un router LLM añade latencia innecesaria (perjudica `RNF-01 < 5 s`), consume cuota gratuita de API y puede ser manipulado para saltarse reglas pedagógicas (`RN-01`).
 
-## ADR-03: Gemini 2.5 Flash + Flash-Lite (con Puerto `LLMProvider`)
-- **Decisión:** Usar `gemini-2.5-flash` como modelo principal y `gemini-2.5-flash-lite` como respaldo ante HTTP `429`/timeout, detrás del puerto hexagonal `LLMProvider` (intercambiable con Ollama local).
+## ADR-03: Gemini 3.5/3.1 Flash-Lite + Respaldo Groq (con Puerto `LLMProvider`)
+- **Decisión:** Usar Google Gemini (`gemini-3.5-flash-lite` principal y `gemini-3.1-flash-lite` respaldo) y Groq (`openai/gpt-oss-120b` / `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` para visión y `meta-llama/llama-prompt-guard-2-86m` para guardia de entrada) detrás del puerto hexagonal `LLMProvider` mediante `FallbackProvider`.
 - **Alternativas evaluadas:**
-  - *Gemini 1.5 Flash:* Retirado (error 404).
+  - *Gemini 1.5 / 2.5 único proveedor:* Cuotas ajustadas en cuentas nuevas o indisponibilidad temporal por región/tier.
   - *GPT-4o-mini:* Modelo de pago (incumple restricción de API gratuita del curso).
   - *Solo Ollama local:* Requiere GPU/RAM local elevada en todos los equipos de prueba.
-- **Justificación:** Cumple costo cero en free tier, ofrece salida estructurada JSON nativa y mantiene desacoplada la lógica pedagógica del proveedor.
+- **Justificación:** Mantiene costo cero en plan gratuito, aporta doble redundancia automática (Gemini -> Groq) con selector manual en `/health/provider` y desacopla la lógica pedagógica del proveedor.
 
 ## ADR-04: Verificación Lógica mediante LLM sin Ejecución de Código
 - **Decisión:** Analizar el código del estudiante estática y semánticamente mediante el Subagente Verificador sin compilar ni ejecutar código arbitrario en el servidor.
@@ -27,8 +27,14 @@
   - *Sandbox de ejecución (Docker/gVisor por envío):* Alta complejidad de infraestructura y riesgo de seguridad (RCE/DoS) para el plazo de 1 semana de desarrollo.
 - **Justificación:** Reduce la superficie de ataque y viabiliza el MVP en semana 14, declarando explícitamente en `00-vision.md` que `syntax_valid` y `detected_complexity` son estimaciones del LLM.
 
-## ADR-05: Alcance MVP (SQLite + UI Mínima / CLI)
-- **Decisión:** Implementar persistencia con SQLAlchemy sobre **SQLite** en local (migrable a PostgreSQL) y una interfaz web mínima o CLI conectada a FastAPI.
+## ADR-05: Alcance de Persistencia y UI (SQLite + SPA Modular Vanilla JS)
+- **Decisión:** Implementar persistencia con SQLAlchemy sobre **SQLite** en local (migrable a PostgreSQL) y una interfaz web modular en Vanilla JS (`src/static/app/`) servida directamente por FastAPI con soporte de modo claro/oscuro, chat de estudio, captura de pantalla y subida de fotos.
 - **Alternativas evaluadas:**
   - *Stack completo distribuido desde el día 1 (React complejo + PostgreSQL + Docker multi-contenedor).*
-- **Justificación:** Asegura entregar un sistema funcional, probado y trazable en la semana 14/15 sin sacrificar la calidad de los contratos ni las pruebas.
+- **Justificación:** Asegura entregar un sistema funcional, probado, sin build step de frontend y fácil de ejecutar localmente (`PROBAR.bat`) sin sacrificar la calidad de los contratos ni las pruebas.
+
+## ADR-06: Procesamiento Transitorio de Imágenes (Sin Persistencia Multimedia)
+- **Decisión:** Aceptar imágenes en base64 (`png`/`jpeg`, máx. 4 MB) tanto en el chat de estudio (`ChatRequest.image`) como en los intentos de solución (`SubmitAttemptRequest.image`), pasándolas directamente al modelo multimodal en memoria sin guardarlas en SQLite ni en el estado de LangGraph.
+- **Alternativas evaluadas:**
+  - *Almacenar imágenes en disco/S3 o en columnas BLOB de SQLite:* Aumenta el peso de la base de datos y la complejidad de limpieza/privacidad.
+- **Justificación:** Habilita la evaluación de resoluciones manuscritas y ayuda visual manteniendo SQLite ligero y sin retener capturas de pantalla del estudiante.
