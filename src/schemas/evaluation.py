@@ -72,10 +72,29 @@ class EvaluationSchema(BaseModel):
         return self
 
 
-class SubmitAttemptRequest(BaseModel):
-    """Solicitud de envío de solución del estudiante."""
+PHOTO_ONLY_ANSWER = "(El estudiante envió su respuesta en una foto.)"
 
-    source_code: str = Field(min_length=1, max_length=8000)
+
+class SubmitAttemptRequest(BaseModel):
+    """Solicitud de envío de solución del estudiante: texto, una foto de su hoja, o ambos."""
+
+    source_code: str = Field(default="", max_length=8000)
+    image: Optional[str] = Field(
+        default=None,
+        max_length=4_000_000,
+        pattern=r"^data:image/(png|jpeg);base64,",
+    )
+
+    @model_validator(mode="after")
+    def _needs_answer(self) -> "SubmitAttemptRequest":
+        if not self.source_code.strip() and not self.image:
+            raise ValueError("Escribe tu respuesta o envía una foto de tu hoja.")
+        return self
+
+    @property
+    def answer_text(self) -> str:
+        """Texto que se evalúa y se guarda (la foto no se guarda)."""
+        return self.source_code.strip() or PHOTO_ONLY_ANSWER
 
 
 class AttemptResponse(BaseModel):

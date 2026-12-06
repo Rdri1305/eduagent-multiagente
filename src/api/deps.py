@@ -1,7 +1,7 @@
 """Dependencias compartidas de FastAPI (inyección del puerto LLMProvider)."""
 
 from functools import lru_cache
-from typing import Type
+from typing import Optional, Type
 
 from src.config import get_settings
 from src.providers.base import LLMProvider, LLMResult, LLMUpstreamError, T
@@ -24,6 +24,7 @@ class UnconfiguredProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.2,
+        image: Optional[str] = None,
     ) -> LLMResult[T]:
         raise LLMUpstreamError(
             "No hay API key configurada (GEMINI_API_KEY o GROQ_API_KEY) en el archivo .env.",

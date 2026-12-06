@@ -18,17 +18,18 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
 
     gemini_api_key: str = ""
-    primary_model: str = "gemini-2.5-flash"
-    fallback_model: str = "gemini-2.5-flash-lite"
+    primary_model: str = "gemini-3.5-flash-lite"
+    fallback_model: str = "gemini-3.1-flash-lite"
 
     groq_api_key: str = ""
     groq_primary_model: str = "openai/gpt-oss-120b"
     groq_fallback_model: str = "openai/gpt-oss-20b"
+    groq_vision_model: str = "qwen/qwen3.8-27b"
     groq_guard_model: str = "meta-llama/llama-prompt-guard-2-86m"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     enable_llm_input_guard: bool = True
 
-    llm_timeout_seconds: float = 4.0
+    llm_timeout_seconds: float = 20.0
     max_concurrent_llm: int = 5
     max_format_retries: int = 2
 

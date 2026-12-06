@@ -11,13 +11,22 @@ export class ApiError extends Error {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "SIN_CONEXION",
+      "No hay conexión con el servidor de EduAgent. Revisa que esté encendido y vuelve a intentar."
+    );
+  }
 
   if (response.status === 501) {
     throw new ApiError(
@@ -59,6 +68,25 @@ export function selectProvider(provider) {
 
 export function createSession(payload) {
   return request("/sessions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getHistory(sessionId) {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/history`, { method: "GET" });
+}
+
+export function getCourses(studentId) {
+  return request(`/students/${encodeURIComponent(studentId)}/courses`, { method: "GET" });
+}
+
+export function interpretText(payload) {
+  return request("/interpret", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function sendChat(sessionId, payload) {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/chat`, {
     method: "POST",
     body: JSON.stringify(payload),
   });

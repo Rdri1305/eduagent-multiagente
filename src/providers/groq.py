@@ -15,8 +15,22 @@ from src.providers.quota import get_quota_tracker
 T = TypeVar("T", bound=BaseModel)
 
 
-def _is_transient_status(status_code: int) -> bool:
-    return status_code in (429, 500, 502, 503, 504)
+def _is_retryable(response: httpx.Response) -> bool:
+    """Errores que conviene reintentar: saturación o JSON mal generado por el modelo."""
+    if response.status_code in (429, 500, 502, 503, 504):
+        return True
+    return response.status_code == 400 and "json_validate_failed" in response.text
+
+
+def _retry_delay(response: httpx.Response) -> float:
+    """Segundos que Groq pide esperar (retry-after), con un máximo de 8.
+
+    Si pide más, conviene pasar al modelo de respaldo en vez de dejar esperando al estudiante.
+    """
+    try:
+        return min(float(response.headers["retry-after"]) + 0.5, 8.0)
+    except (KeyError, ValueError):
+        return 0.5
 
 
 class GroqProvider(LLMProvider):
@@ -38,19 +52,26 @@ class GroqProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float,
+        image: Optional[str] = None,
     ) -> dict[str, Any]:
         schema_json = json.dumps(response_schema.model_json_schema(), ensure_ascii=False)
         full_system = (
             f"{system_prompt}\n\n"
             f"Responde ÚNICAMENTE con un objeto JSON válido que cumpla este esquema:\n{schema_json}"
         )
+        content: Any = user_prompt
+        if image:
+            content = [
+                {"type": "text", "text": user_prompt},
+                {"type": "image_url", "image_url": {"url": image}},
+            ]
         payload = {
             "model": model_name,
             "temperature": temperature,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": full_system},
-                {"role": "user", "content": user_prompt},
+                {"role": "user", "content": content},
             ],
         }
         headers = {
@@ -86,24 +107,27 @@ class GroqProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float,
+        image: Optional[str] = None,
     ) -> tuple[dict[str, Any], str, bool]:
         primary = self.settings.groq_primary_model
         fallback = self.settings.groq_fallback_model
+        if image:  # Los modelos de texto no leen imágenes
+            primary = fallback = self.settings.groq_vision_model
         last_exc: Optional[Exception] = None
 
         for attempt in range(2):
             try:
                 async with self.semaphore:
                     data = await self._post_chat(
-                        primary, system_prompt, user_prompt, response_schema, temperature
+                        primary, system_prompt, user_prompt, response_schema, temperature, image
                     )
                 return data, primary, False
             except httpx.HTTPStatusError as exc:
                 last_exc = exc
-                if not _is_transient_status(exc.response.status_code):
+                if not _is_retryable(exc.response):
                     raise LLMUpstreamError(f"Error no recuperable en Groq: {exc}") from exc
                 if attempt == 0:
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(_retry_delay(exc.response))
             except (httpx.TimeoutException, httpx.RequestError) as exc:
                 last_exc = exc
                 if attempt == 0:
@@ -112,7 +136,7 @@ class GroqProvider(LLMProvider):
         try:
             async with self.semaphore:
                 data = await self._post_chat(
-                    fallback, system_prompt, user_prompt, response_schema, temperature
+                    fallback, system_prompt, user_prompt, response_schema, temperature, image
                 )
             return data, fallback, True
         except Exception as exc:
@@ -126,6 +150,7 @@ class GroqProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.2,
+        image: Optional[str] = None,
     ) -> LLMResult[T]:
         """Genera salida estructurada en Groq con validación Pydantic y Self-Healing."""
         start = time.perf_counter()
@@ -140,6 +165,7 @@ class GroqProvider(LLMProvider):
                 user_prompt=current_prompt,
                 response_schema=response_schema,
                 temperature=temperature,
+                image=image,
             )
             used_fallback = used_fallback or step_fallback
 

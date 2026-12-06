@@ -9,7 +9,8 @@ class TutorInput(BaseModel):
 
     statement: str
     key_concepts: list[str]
-    hint_level: Literal[1, 2, 3]
+    # Entero 1..3 (no Literal): la librería de Gemini no convierte enums numéricos
+    hint_level: int = Field(ge=1, le=3)
     diagnostics_summary: Optional[str] = None
     failed_edge_cases: list[str] = Field(default_factory=list)
     error_category: Optional[str] = None
@@ -19,7 +20,8 @@ class TutorInput(BaseModel):
 class FeedbackSchema(BaseModel):
     """Salida estructurada del Subagente Tutor Guía."""
 
-    hint_level: Literal[1, 2, 3]
+    # Entero 1..3 (no Literal): la librería de Gemini no convierte enums numéricos
+    hint_level: int = Field(ge=1, le=3)
     socratic_question: str = Field(min_length=10)
     pedagogical_tip: str = Field(min_length=10)
     recommended_readings: list[str] = Field(min_length=1)

@@ -3,6 +3,11 @@
 **Grupo 5 | Tema 1** — Arquitectura y Evolución de Software (2026-25)  
 **Curso Piloto:** Estructuras de Datos  
 
+## Probarlo rápido (Windows)
+
+Descarga el proyecto, entra a la carpeta `probar` y haz doble clic en **`PROBAR.bat`**.
+La guía paso a paso está en [probar/GUIA.md](probar/GUIA.md).
+
 ## Especificación (SSOT)
 Toda la arquitectura, contratos, reglas de negocio y criterios de prueba están en [`specs/`](./specs/README.md).
 

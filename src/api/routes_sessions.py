@@ -1,6 +1,8 @@
 """Endpoints de sesiones y generación de ejercicios (Parte 2 — CU-01)."""
 
+import asyncio
 import time
+import unicodedata
 import uuid
 from uuid import UUID
 
@@ -10,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.agents.generador import AGENT_NAME, generate_exercise
+from src.agents.guards import input_guard
 from src.api.deps import get_llm_provider
 from src.db.database import get_db
 from src.db.models import Ejercicio, Estudiante, SesionAprendizaje
@@ -29,6 +32,7 @@ from src.schemas import (
 router = APIRouter(prefix="/sessions")
 
 _ERROR_RESPONSES = {
+    400: {"model": ErrorResponse, "description": "Tema rechazado por input_guard"},
     404: {"model": ErrorResponse, "description": "Sesión no encontrada"},
     503: {"model": ErrorResponse, "description": "Proveedor IA no disponible"},
 }
@@ -50,8 +54,16 @@ def _upstream_trace_status(exc: LLMUpstreamError) -> TraceStatus:
     return "ERROR_429"
 
 
-def _session_to_response(sesion: SesionAprendizaje) -> SessionResponse:
+def _same_course(texto: str) -> str:
+    """Clave para comparar materias sin mayúsculas ni tildes ("historia del peru" = "Historia del Perú")."""
+    sin_tildes = unicodedata.normalize("NFKD", texto.strip().casefold())
+    return " ".join("".join(c for c in sin_tildes if not unicodedata.combining(c)).split())
+
+
+def _session_to_response(sesion: SesionAprendizaje, resumed: bool = False) -> SessionResponse:
     return SessionResponse(
+        student_name=sesion.estudiante.nombre_completo,
+        resumed=resumed,
         session_id=sesion.id,
         student_id=sesion.estudiante_id,
         course=sesion.curso,
@@ -101,7 +113,10 @@ def _to_orm(exercise: ExerciseInternalSchema, session_id: UUID) -> Ejercicio:
 def create_session(
     payload: CreateSessionRequest, db: Session = Depends(get_db)
 ) -> SessionResponse:
-    """Inicia una sesión de aprendizaje; busca o crea al estudiante por su correo."""
+    """Inicia una sesión de aprendizaje; busca o crea al estudiante por su correo.
+
+    Si el estudiante ya estudió esa materia, retoma esa sesión con todo su avance.
+    """
     email = str(payload.student_email).lower()
     estudiante = db.scalar(
         select(Estudiante).where(Estudiante.correo_institucional == email)
@@ -114,9 +129,15 @@ def create_session(
         )
         db.add(estudiante)
         db.flush()
+    else:
+        curso = _same_course(payload.course)
+        anteriores = [s for s in estudiante.sesiones if _same_course(s.curso) == curso]
+        if anteriores:
+            return _session_to_response(max(anteriores, key=lambda s: s.fecha_inicio), resumed=True)
 
     sesion = SesionAprendizaje(
         estudiante_id=estudiante.id,
+        curso=payload.course.strip(),
         dificultad_actual=payload.initial_difficulty,
     )
     db.add(sesion)
@@ -142,6 +163,10 @@ async def create_exercise(
     sesion = db.get(SesionAprendizaje, session_id)
     if sesion is None:
         return _error(404, "SESSION_NOT_FOUND", f"La sesión {session_id} no existe.")
+
+    passed, _ = await asyncio.to_thread(input_guard, "GENERATE", None, payload.topic)
+    if not passed:
+        return _error(400, "INPUT_REJECTED_SECURITY", "El tema fue rechazado por seguridad.")
 
     generator_input = GeneratorInput(
         topic=payload.topic.strip(),

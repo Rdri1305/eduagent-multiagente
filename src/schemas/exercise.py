@@ -33,7 +33,8 @@ class ExerciseInternalSchema(BaseModel):
     difficulty: Difficulty
     statement: str = Field(min_length=20)
     constraints: list[str] = Field(min_length=1)
-    sample_cases: list[SampleCase] = Field(min_length=1)
+    # Solo en programación: en otras materias un ejemplo resuelto daría la respuesta.
+    sample_cases: list[SampleCase] = Field(default_factory=list)
     key_concepts: list[str] = Field(min_length=1)
     critical_cases: list[str] = Field(min_length=1)
     model_solution: str = Field(min_length=10)

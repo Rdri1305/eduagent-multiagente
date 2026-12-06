@@ -71,3 +71,19 @@ def test_error_de_rubrica_rn03():
             syntax_valid=True, detected_complexity="O(n)",
             diagnostics={"summary": "Diagnostico de prueba"},
         )
+
+
+
+@pytest.mark.asyncio
+async def test_verifier_sends_the_photo_to_the_model():
+    p = _provider(_result(_eval(85, True)))
+    await verify_submission(p, _input(), image="data:image/jpeg;base64,/9j/")
+    assert p.generate_structured.call_args.kwargs["image"] == "data:image/jpeg;base64,/9j/"
+    assert "FOTO" in SYSTEM_PROMPT
+
+
+@pytest.mark.asyncio
+async def test_verifier_without_photo_sends_no_image():
+    p = _provider(_result(_eval(85, True)))
+    await verify_submission(p, _input())
+    assert "image" not in p.generate_structured.call_args.kwargs

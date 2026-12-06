@@ -115,7 +115,7 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(
         routes_exercises,
         "get_graph_agents",
-        lambda: agents,
+        lambda image=None: {**agents, "image": image},
     )
 
     monkeypatch.setattr(
@@ -232,3 +232,33 @@ def test_audit_saved(api):
         assert trace.estado == "SUCCESS"
         assert trace.latencia_ms >= 0
         assert trace.detalle == "Accion: HINT"
+
+
+FOTO = "data:image/jpeg;base64,/9j/4AAQ"
+
+
+def test_attempt_with_photo_only(api, monkeypatch):
+    client, session_factory = api
+    recibido = {}
+    original = routes_exercises.get_graph_agents
+
+    def con_foto(image=None):
+        recibido["image"] = image
+        return original(image=image)
+
+    monkeypatch.setattr(routes_exercises, "get_graph_agents", con_foto)
+    response = client.post("/exercises/EX-TEST/attempts", json={"image": FOTO})
+
+    assert response.status_code == 200, response.text
+    assert recibido["image"] == FOTO
+    with session_factory() as db:
+        # La foto no se guarda; queda una nota en su lugar
+        assert "foto" in db.query(IntentoEntrega).one().codigo_fuente
+
+
+def test_attempt_needs_text_or_photo(api):
+    client, _ = api
+    assert client.post("/exercises/EX-TEST/attempts", json={"source_code": "  "}).status_code == 422
+    assert client.post(
+        "/exercises/EX-TEST/attempts", json={"image": "data:text/html;base64,AAAA"}
+    ).status_code == 422

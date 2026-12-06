@@ -1,7 +1,7 @@
 """Configuración del motor SQLAlchemy y gestión de sesiones de base de datos."""
 
 from collections.abc import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from src.config import get_settings
@@ -39,3 +39,13 @@ def init_db() -> None:
     import src.db.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """Agrega a una base ya creada las columnas nuevas (create_all no altera tablas)."""
+    columnas = {c["name"] for c in inspect(engine).get_columns("ejercicios")}
+    if "fecha_creacion" not in columnas:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE ejercicios ADD COLUMN fecha_creacion DATETIME"))

@@ -71,7 +71,9 @@ class SesionAprendizaje(Base):
 
     estudiante: Mapped["Estudiante"] = relationship(back_populates="sesiones")
     ejercicios: Mapped[list["Ejercicio"]] = relationship(
-        back_populates="sesion", cascade="all, delete-orphan"
+        back_populates="sesion",
+        cascade="all, delete-orphan",
+        order_by="Ejercicio.fecha_creacion",
     )
 
 
@@ -94,6 +96,9 @@ class Ejercicio(Base):
     attempts_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     estado: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)
     nota_docente: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    fecha_creacion: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), default=_utc_now, nullable=True
+    )
 
     sesion: Mapped["SesionAprendizaje"] = relationship(back_populates="ejercicios")
     intentos: Mapped[list["IntentoEntrega"]] = relationship(
@@ -160,6 +165,22 @@ class FeedbackPedagogico(Base):
     temas_repaso: Mapped[list[str]] = mapped_column(JSON, nullable=False)
 
     ejercicio: Mapped["Ejercicio"] = relationship(back_populates="feedbacks")
+
+
+class MensajeChat(Base):
+    """Conversación con el Asistente de Estudio (solo texto, sin capturas)."""
+
+    __tablename__ = "mensajes_chat"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sesion_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("sesiones_aprendizaje.id"), nullable=False
+    )
+    rol: Mapped[str] = mapped_column(String(20), nullable=False)
+    contenido: Mapped[str] = mapped_column(Text, nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utc_now, nullable=False
+    )
 
 
 class TrazaAuditoria(Base):

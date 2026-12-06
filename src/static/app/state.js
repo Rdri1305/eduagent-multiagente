@@ -1,11 +1,11 @@
 const state = {
-  health: null,
   session: null,
   activeExercise: null,
+  exercises: [],
   lastAttempt: null,
   lastHint: null,
   auditData: null,
-  activeTab: "student",
+  view: "estudiar",
 };
 
 const listeners = new Set();

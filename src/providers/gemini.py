@@ -1,6 +1,7 @@
 """Adaptador Google Gemini con concurrencia, timeout, fallback 429 y Self-Healing."""
 
 import asyncio
+import base64
 import time
 from typing import Any, Optional, Type, TypeVar
 from google import genai
@@ -42,6 +43,7 @@ class GeminiProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float,
+        image: Optional[str] = None,
     ) -> Any:
         config = types.GenerateContentConfig(
             system_instruction=system_prompt,
@@ -49,9 +51,15 @@ class GeminiProvider(LLMProvider):
             response_mime_type="application/json",
             response_schema=response_schema,
         )
+        contents: Any = user_prompt
+        if image:
+            header, encoded = image.split(",", 1)
+            mime_type = header.removeprefix("data:").removesuffix(";base64")
+            part = types.Part.from_bytes(data=base64.b64decode(encoded), mime_type=mime_type)
+            contents = [part, user_prompt]
         return self.client.models.generate_content(
             model=model_name,
-            contents=user_prompt,
+            contents=contents,
             config=config,
         )
 
@@ -61,6 +69,7 @@ class GeminiProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float,
+        image: Optional[str] = None,
     ) -> tuple[Any, str, bool]:
         """Ejecuta llamada con semáforo, timeout, backoff y fallback a Flash-Lite."""
         primary = self.settings.primary_model
@@ -80,6 +89,7 @@ class GeminiProvider(LLMProvider):
                             user_prompt,
                             response_schema,
                             temperature,
+                            image,
                         ),
                         timeout=timeout,
                     )
@@ -104,6 +114,7 @@ class GeminiProvider(LLMProvider):
                         user_prompt,
                         response_schema,
                         temperature,
+                        image,
                     ),
                     timeout=timeout,
                 )
@@ -119,6 +130,7 @@ class GeminiProvider(LLMProvider):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.2,
+        image: Optional[str] = None,
     ) -> LLMResult[T]:
         """Genera salida estructurada con validación Pydantic y Self-Healing (RN-04)."""
         start = time.perf_counter()
@@ -134,6 +146,7 @@ class GeminiProvider(LLMProvider):
                 user_prompt=current_prompt,
                 response_schema=response_schema,
                 temperature=temperature,
+                image=image,
             )
             used_fallback = used_fallback or step_fallback
 

@@ -73,14 +73,14 @@ def build_state(exercise, action, student_code=None):
     }
 
 
-def get_graph_agents():
+def get_graph_agents(image=None):
     provider = get_llm_provider()
     if isinstance(provider, UnconfiguredProvider):
         raise HTTPException(
             status_code=503,
-            detail="GEMINI_API_KEY no esta configurada en el archivo .env.",
+            detail="No hay API key configurada (GEMINI_API_KEY o GROQ_API_KEY) en el archivo .env.",
         )
-    return build_graph_agents(provider)
+    return build_graph_agents(provider, image=image)
 
 
 def validate_graph_result(result):
@@ -122,12 +122,13 @@ def submit_attempt(
             detail="Limite de intentos alcanzado",
         )
 
-    agents = get_graph_agents()
+    # La foto va directo al Verificador: no entra al estado del grafo ni se guarda.
+    agents = get_graph_agents(image=payload.image)
 
     state = build_state(
         exercise,
         "EVALUATE",
-        payload.source_code,
+        payload.answer_text,
     )
 
     try:
@@ -141,11 +142,11 @@ def submit_attempt(
             db,
             exercise,
             result,
-            payload.source_code,
+            payload.answer_text,
         )
 
         register_execution(
-            db, exercise, "EVALUATE", elapsed_ms
+            db, exercise, "EVALUATE", elapsed_ms, agents.get("calls", ())
         )
 
         db.commit()
@@ -192,7 +193,7 @@ def request_hint(
         response = save_hint(db, exercise, result)
 
         register_execution(
-            db, exercise, "HINT", elapsed_ms
+            db, exercise, "HINT", elapsed_ms, agents.get("calls", ())
         )
 
         db.commit()

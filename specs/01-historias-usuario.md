@@ -80,7 +80,7 @@
 
 - **Trazabilidad:** `RNF-03`
 - **Criterios de Aceptación:**
-  - **Dado** que `gemini-2.5-flash` retorna HTTP `429` o timeout (> 4.0 s por llamada), **cuando** el adaptador `LLMProvider` captura el fallo, **entonces** aplica backoff exponencial (máx. 2 reintentos) y, si persiste, conmuta automáticamente a `gemini-2.5-flash-lite` registrando el fallback en `TrazaAuditoria`.
+  - **Dado** que `gemini-2.5-flash` retorna HTTP `429` o timeout (> 20.0 s por llamada), **cuando** el adaptador `LLMProvider` captura el fallo, **entonces** aplica backoff exponencial (máx. 2 reintentos) y, si persiste, conmuta automáticamente a `gemini-2.5-flash-lite` registrando el fallback en `TrazaAuditoria`.
   - **Dado** 30 solicitudes concurrentes simuladas, **cuando** ingresan al Orquestador, **entonces** el semáforo de concurrencia las ordena en cola sin saturar la cuota y al menos el `98%` termina con éxito.
 
 ---

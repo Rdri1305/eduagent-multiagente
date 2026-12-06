@@ -39,5 +39,9 @@ class LLMProvider(ABC):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.2,
+        image: Optional[str] = None,
     ) -> LLMResult[T]:
-        """Genera una respuesta validada contra un esquema Pydantic."""
+        """Genera una respuesta validada contra un esquema Pydantic.
+
+        `image` es una captura opcional como data URL ("data:image/jpeg;base64,...").
+        """

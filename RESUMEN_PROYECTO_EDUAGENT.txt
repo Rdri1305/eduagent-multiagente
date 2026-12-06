@@ -32,7 +32,7 @@ Enfoque de Desarrollo: Spec-Driven Development (SDD)
    - src/config.py                      -> Configuracion centralizada (.env / Settings)
    - src/schemas/                       -> Contratos Pydantic V2 (common, session, exercise, evaluation, feedback, audit)
    - src/db/                            -> Modelos SQLAlchemy + SQLite (8 tablas de dominio)
-   - src/providers/                     -> Puerto LLMProvider + GeminiProvider (semaforo 5, timeout 4.0s, backoff 429, fallback Flash-Lite y Self-Healing)
+   - src/providers/                     -> Puerto LLMProvider + GeminiProvider (semaforo 5, timeout 20.0s, backoff 429, fallback Flash-Lite y Self-Healing)
    - src/api/ + src/main.py             -> FastAPI base con GET /api/v1/health operativo, stubs 501 y StaticFiles en /
    - src/static/                        -> Interfaz web modular (HTML/CSS/JS ES Modules) conectada a /api/v1
    - tests/                             -> 11 pruebas unitarias base pasando (schemas, db, provider, api y UI)
@@ -147,7 +147,7 @@ Base URL local: http://localhost:8000/api/v1
 
 - Resiliencia ante fallos:
   * Semaforo de concurrencia: MAX_CONCURRENT_LLM = 5.
-  * Timeout duro por llamada LLM: 4.0 s (meta operativa ~1.5-2.0 s para cumplir P90 < 5.0 s).
+  * Timeout duro por llamada LLM: 20.0 s (tope de seguridad; meta de evaluacion + pista: P90 < 5.0 s).
   * Ante HTTP 429 o timeout: backoff exponencial + conmutacion a gemini-2.5-flash-lite.
 
 - Trazabilidad:
@@ -219,9 +219,9 @@ Pruebas planificadas:
 - [2026-11-30] Respaldo automatico Gemini -> Groq (src/providers/groq.py y
   src/providers/fallback.py) y guia COMO_INSTALAR_Y_CORRER.txt.
 - [2026-12-01] Sincronizacion y mejoras post-pruebas en vivo:
-  * Renderizado Markdown en el enunciado (src/static/js/components/workspacePanel.js
+  * Renderizado Markdown en el enunciado (src/static/app/components/workspacePanel.js
     con formatMarkdown() + estilos .md-code-block y code en styles.css).
-  * Campo Tema en src/static/js/components/sessionPanel.js convertido a <select>
+  * Campo Tema en src/static/app/components/sessionPanel.js convertido a <select>
     cerrado con los temas del curso Estructuras de Datos.
   * Modelos Groq por defecto actualizados a openai/gpt-oss-120b (principal) y
     openai/gpt-oss-20b (respaldo) en src/config.py, .env.example y pruebas.
