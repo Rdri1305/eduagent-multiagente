@@ -30,6 +30,7 @@ REGLAS DE CONSISTENCIA (RN-03):
 - Si is_correct = false, error_category NO puede ser "NONE" y debes describir el error.
 - Si is_correct = true, error_category = "NONE".
 Se objetivo y determinista: el mismo codigo debe recibir siempre el mismo veredicto.
+Escribe todos los campos de texto (summary, detected_complexity y failed_edge_cases) siempre en español.
 Responde unicamente con el JSON del esquema solicitado."""
 
 

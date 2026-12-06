@@ -201,6 +201,14 @@ export function initWorkspacePanel(container, { onNotify, onError }) {
     });
   }
 
-  subscribe(() => render());
+  subscribe((state, prevState) => {
+    if (
+      state.activeExercise !== prevState?.activeExercise ||
+      state.lastAttempt !== prevState?.lastAttempt ||
+      state.lastHint !== prevState?.lastHint
+    ) {
+      render();
+    }
+  });
   render();
 }

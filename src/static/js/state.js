@@ -15,9 +15,10 @@ export function getState() {
 }
 
 export function setState(partial) {
+  const prevState = { ...state };
   Object.assign(state, partial);
   for (const listener of listeners) {
-    listener(state);
+    listener(state, prevState);
   }
 }
 

@@ -142,6 +142,10 @@ export function initSessionPanel(container, { onNotify, onError }) {
     });
   }
 
-  subscribe(() => render());
+  subscribe((state, prevState) => {
+    if (state.session !== prevState?.session) {
+      render();
+    }
+  });
   render();
 }
