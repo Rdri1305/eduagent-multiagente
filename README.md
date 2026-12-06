@@ -25,58 +25,69 @@ vea a los alumnos de sus cursos y ayude a quien se trabó.
 (Generador, Verificador, Tutor, Asistente e Intérprete), con barreras de seguridad de entrada y salida
 (`input_guard`, `output_guard`) y respaldo automático Gemini → Groq.
 
-## Probarlo rápido (Windows)
+## Cómo correrlo (VS Code)
 
-Descarga el proyecto, entra a la carpeta `probar` y haz doble clic en **`PROBAR.bat`**.
-La guía paso a paso está en [probar/GUIA.md](probar/GUIA.md). La opción 3 abre la app sin IA (no necesita clave).
+Necesitas **Python 3.11 o superior** y **Git**.
 
-**Código de docente por defecto:** `DOCENTE-URP` (se cambia en `.env` con `TEACHER_ACCESS_CODE`).
+**1. Clonar.** En VS Code: `Ctrl + Shift + P` → **Git: Clone** → pega
+`https://github.com/Rdri1305/eduagent-multiagente.git` y abre la carpeta.
 
-## Instalación manual
+**2. Instalar (solo la primera vez).** Abre la terminal (`Ctrl + ñ`) y corre, uno por uno:
 
 ```powershell
-git clone https://github.com/Rdri1305/eduagent-multiagente.git
-cd eduagent-multiagente
 python -m venv .venv
-.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-copy .env.example .env               # Linux/macOS: cp .env.example .env
 ```
-
-Abre `.env` y completa:
-
-| Variable | Para qué sirve |
-| :--- | :--- |
-| `GEMINI_API_KEY` | Clave de Google AI Studio (motor principal) |
-| `GROQ_API_KEY` | Opcional: respaldo automático si Gemini falla por cuota o tráfico |
-| `TEACHER_ACCESS_CODE` | Código para entrar al panel docente (por defecto `DOCENTE-URP`) |
-| `PRIMARY_MODEL` / `FALLBACK_MODEL` | `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite` |
-| `GROQ_PRIMARY_MODEL` / `GROQ_FALLBACK_MODEL` / `GROQ_VISION_MODEL` | `openai/gpt-oss-120b` / `openai/gpt-oss-20b` / `qwen/qwen3.8-27b` |
-
-`.env` está en `.gitignore`: nunca se sube a GitHub. Basta con una de las dos claves.
-
-## Ejecución
-
 ```powershell
-uvicorn src.main:app --reload
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+```powershell
+copy .env.example .env
 ```
 
-Desde la terminal de VS Code sin activar el entorno:
+**3. Poner tu clave.** Abre `.env` y pega tu clave gratuita de Gemini después de `GEMINI_API_KEY=`
+(se saca en https://aistudio.google.com/apikey). Sin clave la app abre, pero la IA no responde.
+
+**4. Arrancar** (esto es lo único que se repite las siguientes veces):
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn src.main:app --port 8000
 ```
 
-- Interfaz web: `http://127.0.0.1:8000/`
-- Health check: `http://127.0.0.1:8000/api/v1/health`
-- Swagger (OpenAPI): `http://127.0.0.1:8000/docs`
+**5. Abrir** `http://127.0.0.1:8000/` en el navegador.
 
-Para la demo: primero entra como **Soy docente** y registra un curso; luego cierra sesión y entra como alumno eligiendo ese curso.
+### Primer uso
+
+1. Elige **Soy docente**, escribe un curso (ej. `Matemática Discreta`) y el código **`DOCENTE-URP`**.
+2. Cierra sesión, elige **Soy estudiante** y entra con ese curso.
+
+No es obligatorio registrar primero al docente (el alumno puede escribir cualquier curso real),
+pero así el curso aparece en la lista del alumno y el panel docente muestra a sus alumnos desde el inicio.
+
+Otras direcciones útiles: `http://127.0.0.1:8000/docs` (Swagger) y `http://127.0.0.1:8000/api/v1/health`.
+
+### Variables de `.env`
+
+| Variable | Para qué sirve |
+| :--- | :--- |
+| `GEMINI_API_KEY` | Clave de Google AI Studio (motor principal) |
+| `GROQ_API_KEY` | Opcional: respaldo automático si Gemini falla por cuota o tráfico (https://console.groq.com/keys) |
+| `TEACHER_ACCESS_CODE` | Código para entrar al panel docente (por defecto `DOCENTE-URP`) |
+| `PRIMARY_MODEL` / `FALLBACK_MODEL` | `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite` |
+| `GROQ_PRIMARY_MODEL` / `GROQ_FALLBACK_MODEL` / `GROQ_VISION_MODEL` | `openai/gpt-oss-120b` / `openai/gpt-oss-20b` / `qwen/qwen3.8-27b` |
+
+`.env` está en `.gitignore`: nunca se sube a GitHub. Cada uno usa su propia clave.
+
+### Otras formas
+
+- **Sin terminal (Windows):** en la carpeta `probar`, doble clic en `PROBAR.bat`. Hace los mismos pasos solo
+  y tiene una opción sin IA (respuestas simuladas). Guía: [probar/GUIA.md](probar/GUIA.md).
+- **Linux / macOS:** `python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, `cp .env.example .env`
+  y `.venv/bin/python -m uvicorn src.main:app --port 8000`.
 
 ## Pruebas
 
 ```powershell
-pytest -v
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
 198 pruebas con mocks locales (no gastan cuota). Las de calibración contra la IA real están marcadas

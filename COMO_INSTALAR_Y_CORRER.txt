@@ -16,6 +16,10 @@ Si es la primera vez en esa PC:
   git clone https://github.com/Rdri1305/eduagent-multiagente.git
   cd eduagent-multiagente
 
+  Con VS Code (recomendado): Ctrl + Shift + P -> "Git: Clone" -> pegar la URL de
+  arriba -> abrir la carpeta. Luego abrir la terminal (menu Terminal -> New Terminal) y
+  seguir los pasos de abajo en esa terminal.
+
 Si ya lo habias clonado antes en la PC de la universidad:
   git checkout main
   git pull origin main
@@ -23,7 +27,11 @@ Si ya lo habias clonado antes en la PC de la universidad:
 --------------------------------------------------------------------------------
 2. CREAR ENTORNO VIRTUAL E INSTALAR DEPENDENCIAS
 --------------------------------------------------------------------------------
-En Windows (PowerShell):
+En Windows (PowerShell o terminal de VS Code), sin necesidad de activar nada:
+  python -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+Si prefieres activar el entorno:
   python -m venv .venv
   .\.venv\Scripts\Activate.ps1
   pip install -r requirements.txt
