@@ -39,10 +39,11 @@ def test_health_provider_selector_validation(monkeypatch) -> None:
 def test_static_ui_and_docs_served() -> None:
     with TestClient(app) as client:
         index_resp = client.get("/")
-        js_resp = client.get("/js/apiClient.js")
+        js_resp = client.get("/app/apiClient.js")
         docs_resp = client.get("/docs")
 
     assert index_resp.status_code == 200
     assert "EduAgent" in index_resp.text
     assert js_resp.status_code == 200
+    assert js_resp.headers["cache-control"] == "no-cache"
     assert docs_resp.status_code == 200

@@ -61,9 +61,9 @@ E) Servidor FastAPI Base e Interfaz Web Modular (src/main.py, src/api/ y src/sta
    - src/api/routes_exercises.py -> Stubs HTTP 501 para Integrante 5.
    - src/api/routes_audit.py     -> Stubs HTTP 501 para Integrante 3.
    - src/static/index.html + css/styles.css -> Interfaz web responsive (Vista Estudiante y Panel Docente).
-   - src/static/js/apiClient.js  -> Cliente fetch para los 7 endpoints con manejo amigable de HTTP 501.
-   - src/static/js/state.js + main.js -> Estado en memoria e inicializacion.
-   - src/static/js/components/   -> 4 modulos: sessionPanel.js, workspacePanel.js,
+   - src/static/app/apiClient.js  -> Cliente fetch para los 7 endpoints con manejo amigable de HTTP 501.
+   - src/static/app/state.js + main.js -> Estado en memoria e inicializacion.
+   - src/static/app/components/   -> 4 modulos: sessionPanel.js, workspacePanel.js,
                                     feedbackPanel.js y teacherPanel.js.
 
 --------------------------------------------------------------------------------
@@ -79,7 +79,7 @@ Resultado verificado: 11 passed.
      primary_model="gemini-2.5-flash" y fallback_model="gemini-2.5-flash-lite".
 
 2) test_static_ui_and_docs_served:
-   - Que prueba: Solicita GET /, GET /js/apiClient.js y GET /docs con TestClient.
+   - Que prueba: Solicita GET /, GET /app/apiClient.js y GET /docs con TestClient.
    - Que verifica: Que la interfaz web modular, sus scripts ES Modules y Swagger UI
      respondan HTTP 200 sin conflictos entre rutas.
 

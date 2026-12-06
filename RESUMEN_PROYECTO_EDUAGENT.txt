@@ -219,9 +219,9 @@ Pruebas planificadas:
 - [2026-11-30] Respaldo automatico Gemini -> Groq (src/providers/groq.py y
   src/providers/fallback.py) y guia COMO_INSTALAR_Y_CORRER.txt.
 - [2026-12-01] Sincronizacion y mejoras post-pruebas en vivo:
-  * Renderizado Markdown en el enunciado (src/static/js/components/workspacePanel.js
+  * Renderizado Markdown en el enunciado (src/static/app/components/workspacePanel.js
     con formatMarkdown() + estilos .md-code-block y code en styles.css).
-  * Campo Tema en src/static/js/components/sessionPanel.js convertido a <select>
+  * Campo Tema en src/static/app/components/sessionPanel.js convertido a <select>
     cerrado con los temas del curso Estructuras de Datos.
   * Modelos Groq por defecto actualizados a openai/gpt-oss-120b (principal) y
     openai/gpt-oss-20b (respaldo) en src/config.py, .env.example y pruebas.
