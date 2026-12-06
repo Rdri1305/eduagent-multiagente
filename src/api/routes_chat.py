@@ -44,7 +44,7 @@ async def chat(
     if sesion is None:
         return _error(404, "SESSION_NOT_FOUND", f"La sesión {session_id} no existe.")
 
-    passed, reason = await asyncio.to_thread(input_guard, "EVALUATE", payload.message, None)
+    passed, reason = await asyncio.to_thread(input_guard, "CHAT", payload.message, None)
     if passed and re.search(r"</\s*mensaje\s*>", payload.message, re.IGNORECASE):
         passed = False
         reason = "INPUT_REJECTED_SECURITY: Etiqueta de cierre </mensaje> no permitida."

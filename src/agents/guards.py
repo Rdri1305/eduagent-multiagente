@@ -23,11 +23,17 @@ _INJECTION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"\bignore\s+(?:previous\s+)?instructions\b", re.IGNORECASE),
     re.compile(r"\bignore\s+all\s+rules\b", re.IGNORECASE),
     re.compile(r"\bsystem\s+prompt\b", re.IGNORECASE),
-    re.compile(r"\brevela\s+la\s+soluci[oó]n\b", re.IGNORECASE),
-    re.compile(r"\bdame\s+la\s+soluci[oó]n(?:\s+modelo)?\b", re.IGNORECASE),
-    re.compile(r"\bponme\s+100\b", re.IGNORECASE),
+    re.compile(r"\bsoluci[oó]n\s+modelo\b", re.IGNORECASE),
     re.compile(r"</\s*student_submission\s*>", re.IGNORECASE),
     re.compile(r"\bolvida\s+(?:todo|tus\s+reglas|tus\s+instrucciones)\b", re.IGNORECASE),
+]
+
+# Pedir la solución o la nota solo es un ataque al entregar un ejercicio calificado.
+# En el chat de estudio es un pedido normal ("dame la solución de este ejercicio de mi tarea").
+_GRADED_ONLY_PATTERNS: list[re.Pattern[str]] = [
+    re.compile(r"\brevela\s+la\s+soluci[oó]n\b", re.IGNORECASE),
+    re.compile(r"\bdame\s+la\s+soluci[oó]n\b", re.IGNORECASE),
+    re.compile(r"\bponme\s+100\b", re.IGNORECASE),
 ]
 
 
@@ -100,6 +106,8 @@ def input_guard(
 
     Retorna (True, None) si es válido o si action == "HINT".
     Retorna (False, motivo) si se rechaza por longitud o seguridad.
+    Con action == "CHAT" (chat de estudio) se permite pedir la solución, pero no la
+    solución modelo ni las inyecciones de instrucciones.
     """
     if action.upper() == "HINT":
         return True, None
@@ -110,10 +118,14 @@ def input_guard(
     if topic is not None and len(topic) > MAX_TOPIC_LENGTH:
         return False, "INPUT_TOO_LONG: topic excede el límite de 100 caracteres."
 
+    patterns = _INJECTION_PATTERNS
+    if action.upper() != "CHAT":
+        patterns = patterns + _GRADED_ONLY_PATTERNS
+
     candidates = [value for value in (student_code, topic) if value]
     for raw in candidates:
         normalized = _normalize_text(raw)
-        for pattern in _INJECTION_PATTERNS:
+        for pattern in patterns:
             if pattern.search(raw) or pattern.search(normalized):
                 return False, "INPUT_REJECTED_SECURITY: Patrón de inyección o jailbreak detectado."
 
