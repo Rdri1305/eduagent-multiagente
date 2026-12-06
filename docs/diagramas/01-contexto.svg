@@ -41,7 +41,7 @@
   </g>
   <g text-anchor="middle">
     <text x="1125" y="210" font-size="14" fill="#475569">«sistema externo»</text><text x="1125" y="240" font-size="20" font-weight="700" fill="#0f172a">Google Gemini API</text>
-    <text x="1125" y="267" font-size="14" fill="#475569">Modelo de IA principal</text><text x="1125" y="288" font-size="14" fill="#475569">(gemini-2.5-flash)</text>
+    <text x="1125" y="267" font-size="14" fill="#475569">Modelo de IA principal</text><text x="1125" y="288" font-size="14" fill="#475569">(gemini-3.5-flash-lite)</text>
     <text x="1125" y="470" font-size="14" fill="#475569">«sistema externo»</text><text x="1125" y="500" font-size="20" font-weight="700" fill="#0f172a">Groq API</text>
     <text x="1125" y="527" font-size="14" fill="#475569">Modelo de respaldo</text><text x="1125" y="548" font-size="14" fill="#475569">(gpt-oss-120b) y detector</text><text x="1125" y="569" font-size="14" fill="#475569">de ataques al prompt</text>
   </g>
