@@ -38,3 +38,17 @@
 - **Alternativas evaluadas:**
   - *Almacenar imágenes en disco/S3 o en columnas BLOB de SQLite:* Aumenta el peso de la base de datos y la complejidad de limpieza/privacidad.
 - **Justificación:** Habilita la evaluación de resoluciones manuscritas y ayuda visual manteniendo SQLite ligero y sin retener capturas de pantalla del estudiante.
+
+## ADR-07: Acceso Docente con Código Compartido y Token Firmado (sin Contraseñas)
+- **Decisión:** El docente entra con nombre, correo y un **código de docente** que entrega la institución (`TEACHER_ACCESS_CODE`). El servidor devuelve un token firmado con HMAC-SHA256 que el navegador envía en `Authorization` a las rutas del panel.
+- **Alternativas evaluadas:**
+  - *Usuarios con contraseña y base de sesiones:* más seguro por persona, pero exige registro, recuperación de contraseña y almacenamiento de hashes, fuera del alcance del MVP.
+  - *OAuth institucional (Google/Microsoft):* depende de credenciales externas que no controlamos.
+- **Justificación:** Separa claramente los roles (un alumno no puede abrir el panel) con muy poco código, sin guardar secretos por usuario, y permite invalidar todos los accesos cambiando el código.
+
+## ADR-08: Catálogo de Cursos Definido por los Docentes
+- **Decisión:** Los cursos válidos son los que registran los docentes (`Docente.cursos`). El alumno elige de esa lista; si escribe el curso a mano, se normaliza contra el catálogo (comparación sin tildes ni mayúsculas, similitud ≥ 0.85 y mismo número de curso) y, si hace falta, con el agente Intérprete.
+- **Alternativas evaluadas:**
+  - *Texto libre sin normalizar:* generaba cursos duplicados o mal escritos (`"mate discrtw"`) que el docente nunca veía.
+  - *Lista fija de cursos en el código:* no sirve para «cualquier materia».
+- **Justificación:** Cada alumno queda asociado al curso correcto, el docente ve exactamente a sus alumnos y se sigue aceptando cualquier materia.

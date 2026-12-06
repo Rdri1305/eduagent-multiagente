@@ -39,7 +39,7 @@
 | **R4** | Orquestación | `StateGraph` con rutas condicionales, contadores de intentos y pistas, y checkpoint en SQLite | `06-grafo.md`, `tests/test_integration_graph.py` |
 | **R5** | Integración tecnológica | Gemini y Groq tras el puerto `LLMProvider`, FastAPI y SQLite con SQLAlchemy | `src/providers/`, `04-api-openapi.yaml` |
 | **R6** | Gestión de errores | Respuestas inválidas (Self-Healing `RN-04`), 429 y timeouts con reintento y respaldo, resultados contradictorios rechazados por `RN-03`, límites de 3 intentos y 3 pistas | `07-seguridad-errores.md`, `tests/test_base_provider.py` |
-| **R7** | Seguridad y control | `input_guard` (patrones y Prompt Guard), `output_guard`, Tutor sin acceso a la solución, aprobación humana del docente en casos escalados | `tests/test_tutor_security.py` (50 ataques), `POST /audit/escalations/{id}/resolve` |
+| **R7** | Seguridad y control | `input_guard` (patrones y Prompt Guard), `output_guard`, Tutor sin acceso a la solución, aprobación humana del docente en casos escalados, panel docente protegido con código y token firmado | `tests/test_tutor_security.py` (50 ataques), `tests/test_docente_acceso.py`, `POST /audit/escalations/{id}/resolve` |
 | **R8** | Persistencia y trazabilidad | Sesiones, intentos, evaluaciones y pistas en SQLite; `TrazaAuditoria` por subagente con modelo, latencia y tokens | `03-dominio.md`, `GET /audit` |
 | **R9** | Pruebas y evaluación | Pruebas unitarias por subagente, integración del grafo, errores (429, 30 solicitudes), calibración N=5 y métricas reales | `tests/`, `scripts/medir_metricas.py` |
 | **R10** | Justificación arquitectónica | ADRs con alternativas evaluadas, ventajas y limitaciones | `09-decisiones.md` |

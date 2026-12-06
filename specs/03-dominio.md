@@ -25,7 +25,10 @@
 | :--- | :--- | :--- |
 | `id` | `UUID` (PK) | Identificador único |
 | `nombre_completo` | `String(120)` | Nombre del docente |
-| `correo_institucional` | `String(150)` (Unique) | Correo universitario |
+| `correo_institucional` | `String(150)` (Unique) | Correo universitario (no puede ser también el de un `Estudiante`) |
+| `cursos` | `JSON` (`list[str]`) | Cursos que enseña (máx. 8). Forman el catálogo de cursos y limitan qué alumnos ve en el panel |
+
+> **Nombres de curso (`src/db/cursos.py`):** dos cursos son el mismo si coinciden sin mayúsculas, tildes ni espacios de más. Al crear una sesión, el curso se guarda con el nombre ya registrado más parecido (`difflib`, similitud ≥ 0.85), salvo que cambie el número del curso (`Física I` ≠ `Física II`).
 
 ### `SesionAprendizaje`
 | Campo | Tipo | Notas |

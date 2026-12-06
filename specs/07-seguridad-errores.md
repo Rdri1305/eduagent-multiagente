@@ -17,9 +17,16 @@ Se ejecuta dentro del Orquestador sobre `FeedbackSchema` antes de devolverlo al 
 1. Verifica que `pedagogical_tip` y `socratic_question` no contengan bloques completos de solución ni alta similitud literal con `model_solution` (por ejemplo, coincidencia de líneas clave o `SequenceMatcher` > umbral `0.65` sobre fragmentos de código).
 2. Si detecta fuga potencial -> reemplaza el texto por una pista segura genérica basada en `key_concepts` y registra `REJECTED_GUARD` en `TrazaAuditoria`.
 
+### Acceso al Panel Docente
+- El docente entra con `POST /teachers/login` enviando el **código de docente** (`TEACHER_ACCESS_CODE` en `.env`, por defecto `DOCENTE-URP`). La comparación usa `hmac.compare_digest`.
+- La respuesta incluye un token `"{teacher_id}.{firma}"`, donde la firma es `HMAC-SHA256(código, teacher_id)`. No se puede fabricar sin conocer el código; si el código cambia, los tokens anteriores dejan de valer.
+- `GET /audit`, `POST /audit/escalations/{id}/resolve`, `GET /teachers/me` y `PUT /teachers/me/courses` exigen `Authorization: Bearer <token>` (`401` si falta o no es válido). Al resolver un caso, `teacher_id` debe ser el del token (`403`).
+- Un mismo correo no puede ser estudiante y docente a la vez (`409`).
+- El panel solo muestra alumnos, casos y trazas de los cursos que enseña el docente.
+
 ### Seguridad de Transporte y Secretos
 - Comunicación hacia la API de Gemini cifrada con **TLS** (HTTPS).
-- `GEMINI_API_KEY` almacenada exclusivamente en variables de entorno (`.env` fuera de Git).
+- `GEMINI_API_KEY`, `GROQ_API_KEY` y `TEACHER_ACCESS_CODE` almacenadas exclusivamente en variables de entorno (`.env` fuera de Git).
 - `model_solution` y `critical_cases` nunca se serializan en endpoints públicos.
 
 ---
