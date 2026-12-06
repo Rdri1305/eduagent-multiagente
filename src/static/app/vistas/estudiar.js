@@ -19,6 +19,7 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
   let mensajes = [];
   let imagen = null;
   let ocupado = false;
+  let pintadas = 0; // Solo los mensajes nuevos entran con animación
   const pantalla = createScreenShare(pintarPantalla);
 
   el.innerHTML = `
@@ -57,11 +58,15 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     $("#conversacion").innerHTML =
       lista
         .map(
-          (m) => `<div class="burbuja ${m.rol}">${m.imagen ? `<img src="${m.imagen}" alt="Imagen enviada" />` : ""}${
+          (m, i) => `<div class="burbuja ${m.rol}${i >= pintadas ? " nueva" : ""}">${m.imagen ? `<img src="${m.imagen}" alt="Imagen enviada" />` : ""}${
             m.rol === "tutor" ? formatMarkdown(m.texto) : escapeHtml(m.texto)
           }${m.ejercicio ? `<br /><button type="button" class="btn btn-tinta" data-ir-ejercicio>${icono.practicar}Ir al ejercicio</button>` : ""}</div>`
         )
-        .join("") + (ocupado ? `<div class="burbuja tutor pensando">Pensando...</div>` : "");
+        .join("") +
+      (ocupado
+        ? `<div class="burbuja tutor pensando" aria-label="El tutor está escribiendo"><span></span><span></span><span></span></div>`
+        : "");
+    pintadas = lista.length;
     const conv = $("#conversacion");
     conv.scrollTop = conv.scrollHeight;
     $("#sugerencias").hidden = mensajes.length > 0;
@@ -180,6 +185,7 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     cargar: (guardados) => {
       if (mensajes.length || !guardados?.length) return;
       mensajes = guardados.map((m) => ({ rol: m.role === "estudiante" ? "estudiante" : "tutor", texto: m.content }));
+      pintadas = mensajes.length; // La conversación guardada aparece de una vez
       pintar();
     },
     destruir: () => pantalla.isActive() && pantalla.stop(),

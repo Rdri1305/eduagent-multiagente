@@ -15,7 +15,7 @@ from src.agents.generador import AGENT_NAME, generate_exercise
 from src.agents.guards import input_guard
 from src.api.deps import get_llm_provider
 from src.db.database import get_db
-from src.db.models import Ejercicio, Estudiante, SesionAprendizaje
+from src.db.models import Docente, Ejercicio, Estudiante, SesionAprendizaje
 from src.db.traces import log_llm_result, log_trace
 from src.providers.base import LLMProvider, LLMUpstreamError
 from src.schemas import (
@@ -86,6 +86,7 @@ def to_public_schema(ejercicio: Ejercicio) -> ExercisePublicSchema:
         status=ejercicio.estado,
         hints_given=ejercicio.hints_given,
         attempts_count=ejercicio.attempts_count,
+        teacher_note=ejercicio.nota_docente,
     )
 
 
@@ -118,6 +119,12 @@ def create_session(
     Si el estudiante ya estudió esa materia, retoma esa sesión con todo su avance.
     """
     email = str(payload.student_email).lower()
+    if db.scalar(select(Docente).where(Docente.correo_institucional == email)):
+        return _error(
+            409,
+            "EMAIL_IS_TEACHER",
+            "Ese correo pertenece a un docente. Entra con la opción «Soy docente».",
+        )
     estudiante = db.scalar(
         select(Estudiante).where(Estudiante.correo_institucional == email)
     )

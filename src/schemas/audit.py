@@ -32,6 +32,7 @@ class AuditMetrics(BaseModel):
     average_score: float
     average_latency_ms: float
     top_error_categories: dict[str, int]
+    total_students: int = 0
 
 
 class EscalatedExerciseItem(BaseModel):
@@ -43,6 +44,13 @@ class EscalatedExerciseItem(BaseModel):
     attempts_count: int
     hints_given: int
     status: ExerciseStatus
+    # Contexto para que el docente entienda el caso sin buscar en la base
+    student_name: Optional[str] = None
+    course: Optional[str] = None
+    statement: Optional[str] = None
+    last_answer: Optional[str] = None
+    last_diagnosis: Optional[str] = None
+    last_score: Optional[float] = None
 
 
 class TraceItem(BaseModel):
@@ -54,6 +62,20 @@ class TraceItem(BaseModel):
     latency_ms: int
     status: str
     timestamp: datetime
+    student_name: Optional[str] = None
+    course: Optional[str] = None
+
+
+class StudentProgressItem(BaseModel):
+    """Avance de un estudiante, para el panel docente."""
+
+    name: str
+    email: str
+    courses: list[str]
+    exercises: int
+    solved: int
+    escalated: int
+    average_score: Optional[float] = None
 
 
 class AuditSummaryResponse(BaseModel):
@@ -62,3 +84,4 @@ class AuditSummaryResponse(BaseModel):
     metrics: AuditMetrics
     escalated_exercises: list[EscalatedExerciseItem]
     traces: list[TraceItem]
+    students: list[StudentProgressItem] = []

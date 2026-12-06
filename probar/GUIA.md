@@ -45,3 +45,13 @@ El archivo `.env` está en `.gitignore`, así que no se sube.
 Sirve para ver la interfaz sin clave. Las respuestas son fijas (siempre sale el mismo ejercicio
 de pilas en Python) y hay un aviso naranja arriba. No sirve como evidencia de que la IA funciona:
 las capturas para el informe deben salir de la opción 4.
+
+## Entrar como docente
+
+En la pantalla de inicio elige **Soy docente**. Además de tu nombre y correo te pide el **código de docente**: `DOCENTE-URP`.
+Los alumnos no tienen ese código, así que no pueden ver el panel. Para cambiarlo, edita en el archivo `.env` la línea `TEACHER_ACCESS_CODE=` y reinicia el servidor.
+
+En el panel verás tres secciones:
+- **Necesitan tu ayuda**: alumnos que fallaron un ejercicio 3 veces. Abre el caso, lee su respuesta, déjale un comentario y márcalo como revisado. El alumno verá tu comentario en Practicar.
+- **Tus alumnos**: cada alumno con sus materias, ejercicios hechos y nota promedio.
+- **Qué hizo la IA**: cada paso de los agentes (crear ejercicio, corregir, dar pista, bloquear un intento de trampa).

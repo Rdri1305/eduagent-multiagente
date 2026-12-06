@@ -35,6 +35,9 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./eduagent.db"
 
+    # Código que el profesor escribe para entrar al panel docente (cámbialo en .env)
+    teacher_access_code: str = "DOCENTE-URP"
+
 
 @lru_cache
 def get_settings() -> Settings:

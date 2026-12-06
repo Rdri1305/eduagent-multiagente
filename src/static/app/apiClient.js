@@ -1,5 +1,11 @@
 const API_BASE = "/api/v1";
 
+// Token del docente: solo se envía a las rutas del panel docente.
+let teacherToken = null;
+export function setTeacherToken(token) {
+  teacherToken = token || null;
+}
+
 export class ApiError extends Error {
   constructor(status, errorCode, message) {
     super(message);
@@ -16,6 +22,7 @@ async function request(path, options = {}) {
     response = await fetch(`${API_BASE}${path}`, {
       headers: {
         "Content-Type": "application/json",
+        ...(teacherToken && path.startsWith("/audit") ? { Authorization: `Bearer ${teacherToken}` } : {}),
         ...(options.headers || {}),
       },
       ...options,
@@ -110,6 +117,10 @@ export function requestHint(exerciseId) {
   return request(`/exercises/${encodeURIComponent(exerciseId)}/hints`, {
     method: "POST",
   });
+}
+
+export function teacherLogin(payload) {
+  return request("/teachers/login", { method: "POST", body: JSON.stringify(payload) });
 }
 
 export function getAudit(filters = {}) {

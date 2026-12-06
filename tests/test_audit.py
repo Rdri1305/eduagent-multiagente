@@ -15,6 +15,7 @@ from src.db.models import (
     SesionAprendizaje,
     TrazaAuditoria,
 )
+from src.api.teacher_auth import require_teacher
 from src.main import app
 
 TEACHER_BODY = {"teacher_id": str(uuid.uuid4()), "teacher_note": "Revisado por el docente"}
@@ -36,6 +37,7 @@ def ctx():
             db.close()
 
     app.dependency_overrides[get_db] = override
+    app.dependency_overrides[require_teacher] = lambda: uuid.UUID(TEACHER_BODY["teacher_id"])
     yield TestClient(app), Local
     app.dependency_overrides.clear()
 
@@ -146,3 +148,15 @@ def test_audit_metricas_escalados_y_filtro_por_sesion(ctx):
     assert len(client.get(f"/api/v1/audit?session_id={sid}").json()["traces"]) == 1
     otro = client.get(f"/api/v1/audit?session_id={uuid.uuid4()}").json()
     assert otro["traces"] == [] and otro["escalated_exercises"] == []
+
+def test_panel_muestra_quien_necesita_ayuda_y_el_avance_por_alumno(ctx):
+    client, Local = ctx
+    with Local() as db:
+        _seed_exercise(db, "ex-ayuda", "ESCALATED")
+    body = client.get("/api/v1/audit").json()
+    caso = body["escalated_exercises"][0]
+    assert caso["student_name"] == "Ana Test"
+    assert caso["statement"] == "Calcula la altura"
+    assert body["metrics"]["total_students"] == 1
+    alumno = body["students"][0]
+    assert (alumno["name"], alumno["exercises"], alumno["escalated"]) == ("Ana Test", 1, 1)
