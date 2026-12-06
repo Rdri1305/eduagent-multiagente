@@ -174,5 +174,14 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
   });
 
   pintar();
-  return { mostrar: () => entrada.focus() };
+  return {
+    mostrar: () => entrada.focus(),
+    // Conversación guardada de días anteriores
+    cargar: (guardados) => {
+      if (mensajes.length || !guardados?.length) return;
+      mensajes = guardados.map((m) => ({ rol: m.role === "estudiante" ? "estudiante" : "tutor", texto: m.content }));
+      pintar();
+    },
+    destruir: () => pantalla.isActive() && pantalla.stop(),
+  };
 }

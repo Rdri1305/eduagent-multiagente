@@ -4,14 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduAgent</title>
+  <script>
+    // El tema se aplica antes de pintar, para que no parpadee al recargar.
+    try {
+      var t = localStorage.getItem("eduagent.tema");
+      document.documentElement.dataset.tema = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro");
+    } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css?v=5" />
+  <link rel="stylesheet" href="/css/styles.css?v=6" />
 </head>
 <body>
   <div id="app"></div>
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
-  <script type="module" src="/app/main.js?v=5"></script>
+  <script type="module" src="/app/main.js?v=6"></script>
 </body>
 </html>

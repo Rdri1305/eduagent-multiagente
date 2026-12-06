@@ -1,6 +1,7 @@
 const state = {
   session: null,
   activeExercise: null,
+  exercises: [],
   lastAttempt: null,
   lastHint: null,
   auditData: null,

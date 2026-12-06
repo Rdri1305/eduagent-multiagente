@@ -1,10 +1,13 @@
 """Contratos de sesión de aprendizaje (CU-01)."""
 
 from datetime import datetime
+from typing import Optional
 from uuid import UUID
+
 from pydantic import BaseModel, EmailStr, Field
 
 from src.schemas.common import Difficulty, SessionStatus
+from src.schemas.exercise import ExercisePublicSchema
 
 
 class CreateSessionRequest(BaseModel):
@@ -25,3 +28,29 @@ class SessionResponse(BaseModel):
     current_difficulty: Difficulty
     status: SessionStatus
     started_at: datetime
+    student_name: str = ""
+    resumed: bool = False  # True si se retomó una sesión anterior de la misma materia
+
+
+class CourseProgress(BaseModel):
+    """Una materia que el estudiante ya empezó, con su avance."""
+
+    session_id: UUID
+    course: str
+    current_difficulty: Difficulty
+    started_at: datetime
+    exercises: int
+    solved: int
+    last_topic: Optional[str] = None
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class SessionHistory(BaseModel):
+    """Lo que el estudiante hizo en una materia, para retomarlo otro día."""
+
+    messages: list[ChatMessage]
+    exercises: list[ExercisePublicSchema]

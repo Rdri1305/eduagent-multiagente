@@ -42,6 +42,7 @@ export function initPracticar(el, { onNotify, onError }) {
       <p>Pide un ejercicio del tema que quieras. Tienes 3 intentos y 3 pistas; si no sale, tu profesor lo revisa contigo.</p>
     </header>
     <div class="practica">
+      <div class="lado-practica">
       <form class="hoja panel-nuevo" id="form-nuevo">
         <h2>Nuevo ejercicio</h2>
         <div class="campo">
@@ -60,12 +61,33 @@ export function initPracticar(el, { onNotify, onError }) {
         </div>
         <button class="btn btn-tinta" type="submit" id="btn-crear">Crear ejercicio</button>
       </form>
+      <section class="hoja historial" id="historial" hidden aria-labelledby="titulo-historial">
+        <h2 id="titulo-historial">Tus ejercicios</h2>
+        <ol id="lista-ejercicios"></ol>
+      </section>
+      </div>
       <div id="area"></div>
     </div>`;
 
   const $ = (s) => el.querySelector(s);
 
+  // Ejercicios anteriores de esta materia: se puede volver a cualquiera
+  function pintarHistorial() {
+    const { exercises = [], activeExercise } = getState();
+    $("#historial").hidden = exercises.length === 0;
+    $("#lista-ejercicios").innerHTML = [...exercises]
+      .reverse()
+      .map((e) => {
+        const [estado, clase] = ESTADOS[e.status] || [e.status, ""];
+        const actual = e.exercise_id === activeExercise?.exercise_id;
+        return `<li><button type="button" data-ejercicio="${escapeHtml(e.exercise_id)}" ${actual ? 'aria-current="true"' : ""}>
+          <span>${escapeHtml(e.topic)}</span><span class="etiqueta ${clase}">${estado}</span></button></li>`;
+      })
+      .join("");
+  }
+
   function pintar() {
+    pintarHistorial();
     const { activeExercise: ej, lastAttempt: intento, lastHint: pista } = getState();
     const area = $("#area");
     if (!ej) {
@@ -220,11 +242,31 @@ export function initPracticar(el, { onNotify, onError }) {
     }
   });
 
-  subscribe((s, prev) => {
+  $("#lista-ejercicios").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ejercicio]");
+    if (!b || ocupado) return;
+    const elegido = getState().exercises.find((x) => x.exercise_id === b.dataset.ejercicio);
+    if (elegido && elegido.exercise_id !== getState().activeExercise?.exercise_id) {
+      setState({ activeExercise: elegido, lastAttempt: null, lastHint: null });
+    }
+  });
+
+  const dejar = subscribe((s, prev) => {
+    // El ejercicio activo también se actualiza en la lista
+    if (s.activeExercise && s.activeExercise !== prev.activeExercise) {
+      const lista = s.exercises || [];
+      const i = lista.findIndex((x) => x.exercise_id === s.activeExercise.exercise_id);
+      const nueva = i >= 0 ? lista.map((x, j) => (j === i ? s.activeExercise : x)) : [...lista, s.activeExercise];
+      setState({ exercises: nueva });
+      if (!ocupado) pintar();
+      return;
+    }
     if (s.activeExercise !== prev.activeExercise || s.lastAttempt !== prev.lastAttempt || s.lastHint !== prev.lastHint) {
       if (!ocupado) pintar();
+    } else if (s.exercises !== prev.exercises) {
+      pintarHistorial();
     }
   });
   pintar();
-  return {};
+  return { destruir: dejar };
 }

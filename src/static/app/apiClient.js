@@ -73,6 +73,14 @@ export function createSession(payload) {
   });
 }
 
+export function getHistory(sessionId) {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/history`, { method: "GET" });
+}
+
+export function getCourses(studentId) {
+  return request(`/students/${encodeURIComponent(studentId)}/courses`, { method: "GET" });
+}
+
 export function interpretText(payload) {
   return request("/interpret", { method: "POST", body: JSON.stringify(payload) });
 }

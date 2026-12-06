@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+import unicodedata
 import uuid
 from uuid import UUID
 
@@ -53,8 +54,16 @@ def _upstream_trace_status(exc: LLMUpstreamError) -> TraceStatus:
     return "ERROR_429"
 
 
-def _session_to_response(sesion: SesionAprendizaje) -> SessionResponse:
+def _same_course(texto: str) -> str:
+    """Clave para comparar materias sin mayúsculas ni tildes ("historia del peru" = "Historia del Perú")."""
+    sin_tildes = unicodedata.normalize("NFKD", texto.strip().casefold())
+    return " ".join("".join(c for c in sin_tildes if not unicodedata.combining(c)).split())
+
+
+def _session_to_response(sesion: SesionAprendizaje, resumed: bool = False) -> SessionResponse:
     return SessionResponse(
+        student_name=sesion.estudiante.nombre_completo,
+        resumed=resumed,
         session_id=sesion.id,
         student_id=sesion.estudiante_id,
         course=sesion.curso,
@@ -104,7 +113,10 @@ def _to_orm(exercise: ExerciseInternalSchema, session_id: UUID) -> Ejercicio:
 def create_session(
     payload: CreateSessionRequest, db: Session = Depends(get_db)
 ) -> SessionResponse:
-    """Inicia una sesión de aprendizaje; busca o crea al estudiante por su correo."""
+    """Inicia una sesión de aprendizaje; busca o crea al estudiante por su correo.
+
+    Si el estudiante ya estudió esa materia, retoma esa sesión con todo su avance.
+    """
     email = str(payload.student_email).lower()
     estudiante = db.scalar(
         select(Estudiante).where(Estudiante.correo_institucional == email)
@@ -117,6 +129,11 @@ def create_session(
         )
         db.add(estudiante)
         db.flush()
+    else:
+        curso = _same_course(payload.course)
+        anteriores = [s for s in estudiante.sesiones if _same_course(s.curso) == curso]
+        if anteriores:
+            return _session_to_response(max(anteriores, key=lambda s: s.fecha_inicio), resumed=True)
 
     sesion = SesionAprendizaje(
         estudiante_id=estudiante.id,

@@ -250,7 +250,9 @@ def test_create_session_reuses_student_by_email(make_client, db_session_factory)
     assert first["status"] == "ACTIVE"
     assert first["current_difficulty"] == "intermedio"
     assert first["course"] == "Estructuras de Datos"
-    assert first["session_id"] != second["session_id"]
+    # Misma materia: retoma la sesión anterior con su avance
+    assert first["session_id"] == second["session_id"]
+    assert first["resumed"] is False and second["resumed"] is True
     assert first["student_id"] == second["student_id"]
     with db_session_factory() as db:
         assert len(db.scalars(select(Estudiante)).all()) == 1

@@ -10,6 +10,7 @@ from src.api.routes_chat import router as chat_router
 from src.api.routes_exercises import router as exercises_router
 from src.api.routes_health import router as health_router
 from src.api.routes_interpret import router as interpret_router
+from src.api.routes_progreso import router as progreso_router
 from src.api.routes_sessions import router as sessions_router
 from src.config import get_settings
 from src.db.database import init_db
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_prefix)
     app.include_router(sessions_router, prefix=settings.api_prefix)
     app.include_router(interpret_router, prefix=settings.api_prefix)
+    app.include_router(progreso_router, prefix=settings.api_prefix)
     app.include_router(chat_router, prefix=settings.api_prefix)
     app.include_router(exercises_router, prefix=settings.api_prefix)
     app.include_router(audit_router, prefix=settings.api_prefix)
