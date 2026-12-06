@@ -48,10 +48,17 @@ las capturas para el informe deben salir de la opción 4.
 
 ## Entrar como docente
 
-En la pantalla de inicio elige **Soy docente**. Además de tu nombre y correo te pide el **código de docente**: `DOCENTE-URP`.
+En la pantalla de inicio elige **Soy docente**. Escribe tu nombre, tu correo, **los cursos que enseñas** (por ejemplo "Matemática Discreta"; si lo escribes mal, la app lo corrige) y el **código de docente**: `DOCENTE-URP`.
+
+El panel solo muestra a los alumnos de tus cursos. Arriba puedes filtrar por un curso o tocar **Editar cursos** para cambiarlos.
+Los alumnos, al registrarse, ven la lista "Cursos de tus profesores" y eligen el suyo; si escriben el curso con errores ("mate discrtw"), se guarda con el nombre correcto, y si escriben algo que no es un curso ("dd"), la app no los deja seguir.
 Los alumnos no tienen ese código, así que no pueden ver el panel. Para cambiarlo, edita en el archivo `.env` la línea `TEACHER_ACCESS_CODE=` y reinicia el servidor.
 
 En el panel verás tres secciones:
 - **Necesitan tu ayuda**: alumnos que fallaron un ejercicio 3 veces. Abre el caso, lee su respuesta, déjale un comentario y márcalo como revisado. El alumno verá tu comentario en Practicar.
 - **Tus alumnos**: cada alumno con sus materias, ejercicios hechos y nota promedio.
 - **Qué hizo la IA**: cada paso de los agentes (crear ejercicio, corregir, dar pista, bloquear un intento de trampa).
+
+## Mi avance (alumno)
+
+En el menú del alumno, **Mi avance** muestra su racha de días estudiando, su nota promedio, un gráfico con sus notas y los temas que ya domina.

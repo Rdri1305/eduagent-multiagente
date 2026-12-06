@@ -48,6 +48,8 @@ class Docente(Base):
     correo_institucional: Mapped[str] = mapped_column(
         String(150), unique=True, nullable=False
     )
+    # Cursos que enseña: el panel solo muestra a los alumnos de estos cursos
+    cursos: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
 
 
 class SesionAprendizaje(Base):

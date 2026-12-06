@@ -1,4 +1,5 @@
-import { checkHealth, getAudit, resolveEscalation, selectProvider } from "../apiClient.js";
+import { checkHealth, getAudit, getCatalog, getTeacherMe, resolveEscalation, selectProvider, updateTeacherCourses } from "../apiClient.js";
+import { selectorCursos } from "../selectorCursos.js";
 import { icono } from "../iconos.js";
 import { escapeHtml } from "../state.js";
 
@@ -71,18 +72,20 @@ function saludo(nombre) {
   return partes[0] || nombre.trim();
 }
 
-export function initPanelDocente(el, { onNotify, onError }, docente, { alContar }) {
+export function initPanelDocente(el, { onNotify, onError }, docente, { alContar, alCambiarCursos }) {
   let datos = null;
+  let cursoFiltro = null; // null = todos sus cursos
   let filtro = "todo";
   let busqueda = "";
 
   el.innerHTML = `
     <header class="encabezado">
       <h1>Hola, ${escapeHtml(saludo(docente.name))}</h1>
-      <p>Así va tu clase. Los datos se actualizan solos cada pocos segundos.</p>
+      <p>Así van tus cursos. Los datos se actualizan solos cada pocos segundos.</p>
     </header>
+    <div class="mis-cursos" id="mis-cursos"></div>
     <div class="resumen" id="resumen">
-      <div class="tarjeta-cifra" data-c="alumnos">${icono.alumnos}<b>–</b><span>alumnos usan la app</span></div>
+      <div class="tarjeta-cifra" data-c="alumnos">${icono.alumnos}<b>–</b><span>alumnos en tus cursos</span></div>
       <div class="tarjeta-cifra" data-c="aprobados">${icono.listo}<b>–</b><span>de los ejercicios están aprobados</span></div>
       <div class="tarjeta-cifra" data-c="nota">${icono.corregir}<b>–</b><span>nota promedio de las respuestas</span></div>
       <div class="tarjeta-cifra" data-c="ayuda">${icono.ayuda}<b>–</b><span>ejercicios esperan tu revisión</span></div>
@@ -99,7 +102,7 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar 
     <section class="seccion-docente" data-seccion="alumnos" hidden>
       <div class="seccion-titulo">
         <h2>Tus alumnos</h2>
-        <p>Cada alumno que entró a la app, con sus materias, cuántos ejercicios hizo y su nota promedio.</p>
+        <p>Los alumnos de tus cursos, con cuántos ejercicios hicieron y su nota promedio.</p>
       </div>
       <input type="search" id="buscar" class="buscar" placeholder="Buscar por nombre o correo" aria-label="Buscar alumno" />
       <div id="alumnos" class="lista-alumnos"></div>
@@ -179,7 +182,7 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar 
               ? ["Necesita ayuda", "profesor"]
               : a.exercises
                 ? ["Al día", "resuelto"]
-                : ["Solo usó el chat", ""];
+                : ["Aún sin ejercicios", ""];
             return `<div class="hoja alumno" style="--i:${Math.min(i, 12)}">
               <span class="avatar" aria-hidden="true">${inicial(a.name)}</span>
               <div class="alumno-datos"><strong>${escapeHtml(a.name)}</strong><span>${escapeHtml(a.email)}</span>
@@ -194,7 +197,7 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar 
             </div>`;
           })
           .join("")
-      : `<p class="vacio">${q ? "Ningún alumno coincide con la búsqueda." : "Todavía no hay alumnos. Aparecerán cuando alguien entre como estudiante."}</p>`;
+      : `<p class="vacio">${q ? "Ningún alumno coincide con la búsqueda." : "Todavía no hay alumnos en tus cursos. Aparecerán cuando se registren eligiendo tu curso."}</p>`;
   }
 
   function pintarActividad() {
@@ -226,9 +229,101 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar 
       : `<li class="vacio">No hay actividad de este tipo todavía.</li>`;
   }
 
+  function pintarCursos() {
+    const cursos = docente.courses || [];
+    const caja = $("#mis-cursos");
+    if (!cursos.length) {
+      caja.innerHTML = `<div class="aviso-cursos">${icono.alumnos}<p><b>Agrega los cursos que enseñas</b> para ver solo a tus alumnos. Por ahora ves a todos.</p>
+        <button type="button" class="btn btn-tinta" data-editar-cursos>Agregar mis cursos</button></div>`;
+      return;
+    }
+    caja.innerHTML = `
+      <div class="filtro-cursos con-marcador" role="group" aria-label="Ver curso">
+        <span class="marcador" aria-hidden="true"></span>
+        <button type="button" data-curso="" aria-pressed="${!cursoFiltro}">Todos mis cursos</button>
+        ${cursos.map((c) => `<button type="button" data-curso="${escapeHtml(c)}" aria-pressed="${cursoFiltro === c}">${escapeHtml(c)}</button>`).join("")}
+      </div>
+      <button type="button" class="btn btn-texto" data-editar-cursos>${icono.engranaje}Editar cursos</button>`;
+    requestAnimationFrame(() => moverMarca());
+  }
+
+  function moverMarca() {
+    const grupo = $(".filtro-cursos");
+    const marca = grupo?.querySelector(".marcador");
+    const b = grupo?.querySelector('[aria-pressed="true"]');
+    if (!marca || !b) return;
+    marca.style.width = `${b.offsetWidth}px`;
+    marca.style.height = `${b.offsetHeight}px`;
+    marca.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+    marca.classList.add("visible");
+  }
+
+  async function editarCursos() {
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "hoja dialogo";
+    dialogo.setAttribute("aria-labelledby", "titulo-cursos");
+    dialogo.innerHTML = `
+      <div class="dialogo-cabeza">
+        <div><h2 id="titulo-cursos">Tus cursos</h2><p>Solo verás a los alumnos que estudian estos cursos.</p></div>
+        <button type="button" class="btn btn-texto cerrar" data-cerrar aria-label="Cerrar">×</button>
+      </div>
+      <div id="editor-cursos"></div>
+      <div class="botones"><button type="button" class="btn btn-tinta" data-guardar>Guardar cursos</button></div>`;
+    document.body.append(dialogo);
+    const editor = selectorCursos(dialogo.querySelector("#editor-cursos"), { iniciales: docente.courses || [], id: "editar-curso" });
+    getCatalog().then((r) => editor.setCatalogo(r.courses || [])).catch(() => {});
+    const cerrar = () => {
+      dialogo.classList.add("cerrando");
+      setTimeout(() => dialogo.remove(), 160);
+    };
+    dialogo.addEventListener("close", () => dialogo.remove());
+    dialogo.querySelector("[data-cerrar]").addEventListener("click", cerrar);
+    dialogo.addEventListener("click", (e) => e.target === dialogo && cerrar());
+    dialogo.querySelector("[data-guardar]").addEventListener("click", async (e) => {
+      const boton = e.currentTarget;
+      if (editor.pendiente()) await editor.agregarPendiente();
+      const cursos = editor.valores();
+      if (!cursos.length) {
+        onNotify("error", "Agrega al menos un curso.");
+        return editor.enfocar();
+      }
+      boton.disabled = true;
+      try {
+        const perfil = await updateTeacherCourses(cursos);
+        docente.courses = perfil.courses;
+        alCambiarCursos?.(perfil.courses);
+        if (cursoFiltro && !perfil.courses.includes(cursoFiltro)) cursoFiltro = null;
+        pintarCursos();
+        datos = null;
+        cargar();
+        onNotify("success", "Cursos guardados.");
+        cerrar();
+      } catch (err) {
+        onError(err);
+        boton.disabled = false;
+      }
+    });
+    dialogo.showModal();
+    editor.enfocar();
+  }
+
+  $("#mis-cursos").addEventListener("click", (e) => {
+    if (e.target.closest("[data-editar-cursos]")) return editarCursos();
+    const b = e.target.closest("[data-curso]");
+    if (!b || b.getAttribute("aria-pressed") === "true") return;
+    cursoFiltro = b.dataset.curso || null;
+    el.querySelectorAll("[data-curso]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    moverMarca();
+    datos = null;
+    cargar();
+  });
+  window.addEventListener("resize", moverMarca);
+
   async function cargar() {
     try {
-      const nuevos = await getAudit();
+      const pedido = cursoFiltro;
+      const nuevos = await getAudit(pedido ? { course: pedido } : {});
+      if (pedido !== cursoFiltro) return; // Cambió de curso mientras cargaba
       const cambiaron = JSON.stringify(nuevos) !== JSON.stringify(datos);
       datos = nuevos;
       pintarResumen();
@@ -309,8 +404,18 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar 
     if (datos) pintarActividad();
   });
 
+  pintarCursos();
   cargar();
   cargarMotor();
+  // Los cursos guardados en este navegador pueden estar desactualizados
+  getTeacherMe()
+    .then((perfil) => {
+      if (JSON.stringify(perfil.courses) === JSON.stringify(docente.courses || [])) return;
+      docente.courses = perfil.courses;
+      alCambiarCursos?.(perfil.courses);
+      pintarCursos();
+    })
+    .catch(() => {});
   const reloj = setInterval(() => document.visibilityState === "visible" && cargar(), 15000);
 
   return {
@@ -326,6 +431,9 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar 
       });
       if (datos) cargar();
     },
-    destruir: () => clearInterval(reloj),
+    destruir: () => {
+      clearInterval(reloj);
+      window.removeEventListener("resize", moverMarca);
+    },
   };
 }

@@ -1,10 +1,12 @@
-import { createSession, getCourses, getHistory, setTeacherToken, teacherLogin } from "./apiClient.js";
+import { createSession, getCatalog, getCourses, getHistory, setTeacherToken, teacherLogin } from "./apiClient.js";
 import { icono } from "./iconos.js";
 import { interpretar } from "./interpretar.js";
+import { selectorCursos } from "./selectorCursos.js";
 import { escapeHtml, getState, setState, subscribe } from "./state.js";
 import { botonTema } from "./tema.js";
 import "./validacion.js";
 import { initPanelDocente } from "./vistas/docente.js";
+import { initAvance } from "./vistas/avance.js";
 import { initEstudiar } from "./vistas/estudiar.js";
 import { initPracticar } from "./vistas/practicar.js";
 
@@ -128,31 +130,49 @@ window.addEventListener("resize", () => {
 });
 
 // ---------- Bienvenida: estudiante o docente ----------
-function bienvenida(rol = "estudiante") {
+function portada() {
+  return `
+    <section class="portada" aria-label="Qué es EduAgent">
+      <div class="marca">EduAgent</div>
+      <h2 class="portada-titulo">Aprende a resolverlo tú.</h2>
+      <p class="portada-texto">Un tutor para cualquier curso que te explica, te pone ejercicios y te corrige. No te da la respuesta de frente: te guía hasta que llegues.</p>
+      <div class="demo" aria-hidden="true">
+        <div class="demo-burbuja alumno">No sé cómo plantear la restricción de horas 😩</div>
+        <div class="demo-burbuja tutor">¿Cuántas horas usa cada producto? Empieza por ahí.</div>
+        <div class="demo-burbuja alumno">2x + 3y ≤ 100</div>
+        <div class="demo-nota"><b>18</b><span>/20</span><small>¡Bien planteado!</small></div>
+      </div>
+      <ul class="portada-lista">
+        <li>${icono.estudiar}<span><b>Explicaciones a tu ritmo</b> en el chat, con imágenes o tu pantalla.</span></li>
+        <li>${icono.imagen}<span><b>Corrección al instante</b>, también de una foto de tu hoja.</span></li>
+        <li>${icono.docente}<span><b>Tu profesor te ayuda</b> si te trabas tres veces.</span></li>
+      </ul>
+    </section>`;
+}
+
+async function bienvenida(rol = "estudiante") {
   destruirVistas();
   const cuenta = leerCuenta();
   app.innerHTML = `
     ${botonTema("btn btn-texto tema-flotante")}
     <main class="bienvenida">
+      ${portada()}
       <div class="hoja entrada">
-        <div class="entrada-cabeza">
-          <div class="marca">EduAgent</div>
-          <div class="selector con-marcador" role="group" aria-label="¿Cómo entras?">
-            <span class="marcador" aria-hidden="true"></span>
-            <button type="button" data-rol="estudiante" aria-pressed="${rol === "estudiante"}">Soy estudiante</button>
-            <button type="button" data-rol="docente" aria-pressed="${rol === "docente"}">Soy docente</button>
-          </div>
+        <div class="selector con-marcador" role="group" aria-label="¿Cómo entras?">
+          <span class="marcador" aria-hidden="true"></span>
+          <button type="button" data-rol="estudiante" aria-pressed="${rol === "estudiante"}">${icono.estudiar}Soy estudiante</button>
+          <button type="button" data-rol="docente" aria-pressed="${rol === "docente"}">${icono.docente}Soy docente</button>
         </div>
 
         <form id="form-inicio" class="formulario" novalidate ${rol === "estudiante" ? "" : "hidden"}>
           <div>
-            <h1>¿Qué vas a estudiar hoy?</h1>
-            <p class="intro">Te explico los temas, te pongo ejercicios y te doy pistas hasta que lo entiendas.</p>
+            <h1>${cuenta?.student_name ? `Hola de nuevo, ${escapeHtml(cuenta.student_name.split(" ")[0])}` : "¿Qué vas a estudiar hoy?"}</h1>
+            <p class="intro">${cuenta?.student_name ? "Elige tu curso y sigue donde te quedaste." : "Regístrate con tu correo: tu avance queda guardado para la próxima vez."}</p>
           </div>
           <div class="dos-campos">
             <div class="campo">
               <label for="nombre">Tu nombre</label>
-              <input id="nombre" type="text" autocomplete="given-name" required minlength="2" maxlength="120" value="${escapeHtml(cuenta?.student_name || "")}" />
+              <input id="nombre" type="text" autocomplete="name" required minlength="2" maxlength="120" value="${escapeHtml(cuenta?.student_name || "")}" />
             </div>
             <div class="campo">
               <label for="correo">Tu correo</label>
@@ -160,28 +180,26 @@ function bienvenida(rol = "estudiante") {
             </div>
           </div>
           <div class="campo">
-            <label for="materia">Materia o curso</label>
-            <input id="materia" type="text" required minlength="2" maxlength="80" placeholder="Por ejemplo: Química, Historia del Perú, Cálculo" />
+            <label for="materia">Tu curso</label>
+            <div class="opciones" id="materias"><span class="cargando-texto">Cargando cursos...</span></div>
+            <input id="materia" type="text" required minlength="2" maxlength="80" placeholder="O escribe otro curso" />
             <div class="eleccion" id="eleccion-materia" hidden></div>
-            <div class="opciones" id="materias">
-              ${MATERIAS.map((m) => `<button type="button" class="opcion" data-materia="${m}">${m}</button>`).join("")}
-            </div>
           </div>
           <div class="campo">
-            <label id="nivel-etiqueta">Nivel</label>
+            <label id="nivel-etiqueta">¿Cómo te sientes con el curso?</label>
             <div class="opciones" role="group" aria-labelledby="nivel-etiqueta" id="niveles">
-              <button type="button" class="opcion" data-nivel="basico" aria-pressed="true">Básico</button>
-              <button type="button" class="opcion" data-nivel="intermedio" aria-pressed="false">Intermedio</button>
-              <button type="button" class="opcion" data-nivel="avanzado" aria-pressed="false">Avanzado</button>
+              <button type="button" class="opcion" data-nivel="basico" aria-pressed="true">Recién empiezo</button>
+              <button type="button" class="opcion" data-nivel="intermedio" aria-pressed="false">Lo voy entendiendo</button>
+              <button type="button" class="opcion" data-nivel="avanzado" aria-pressed="false">Lo domino</button>
             </div>
           </div>
-          <button class="btn btn-tinta btn-grande" type="submit">Empezar a estudiar</button>
+          <button class="btn btn-tinta btn-grande" type="submit">Empezar a estudiar ${icono.flecha}</button>
         </form>
 
         <form id="form-docente" class="formulario" novalidate ${rol === "docente" ? "" : "hidden"}>
           <div>
             <h1>Panel del docente</h1>
-            <p class="intro">Mira cómo avanzan tus alumnos, ayuda a quien se trabó y revisa qué hizo la IA en cada paso.</p>
+            <p class="intro">Ve cómo avanzan los alumnos de tus cursos y ayuda a quien se trabó.</p>
           </div>
           <div class="dos-campos">
             <div class="campo">
@@ -194,12 +212,17 @@ function bienvenida(rol = "estudiante") {
             </div>
           </div>
           <div class="campo">
+            <label for="d-curso">Cursos que enseñas</label>
+            <div id="d-cursos"></div>
+            <small>Solo verás a los alumnos de estos cursos. Si ya entraste antes, puedes dejarlo vacío.</small>
+          </div>
+          <div class="campo">
             <label for="d-codigo">Código de docente</label>
             <div class="con-boton">
               <input id="d-codigo" type="password" autocomplete="off" required maxlength="100" />
               <button type="button" class="btn btn-texto" id="ver-codigo" aria-pressed="false">Mostrar</button>
             </div>
-            <small>Solo los profesores tienen este código. Los alumnos no pueden entrar al panel.</small>
+            <small>Te lo da tu institución. Los alumnos no lo tienen.</small>
           </div>
           <button class="btn btn-tinta btn-grande" type="submit">${icono.llave}Entrar al panel</button>
         </form>
@@ -214,24 +237,38 @@ function bienvenida(rol = "estudiante") {
     selector.querySelectorAll("[data-rol]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     moverResaltador(selector, b);
     const docente = b.dataset.rol === "docente";
-    const sale = app.querySelector(docente ? "#form-inicio" : "#form-docente");
+    app.querySelector(docente ? "#form-inicio" : "#form-docente").hidden = true;
     const entra = app.querySelector(docente ? "#form-docente" : "#form-inicio");
-    sale.hidden = true;
     entra.hidden = false;
     entra.querySelector("input")?.focus();
   });
 
+  // --- Cursos que dictan los profesores ---
+  let catalogo = [];
+  const listaMaterias = app.querySelector("#materias");
+  const materia = app.querySelector("#materia");
+  const cursosDocente = selectorCursos(app.querySelector("#d-cursos"), { id: "d-curso" });
+  getCatalog()
+    .then((r) => (catalogo = r.courses || []))
+    .catch(() => {})
+    .finally(() => {
+      const lista = catalogo.length ? catalogo : MATERIAS;
+      listaMaterias.innerHTML = lista.map((m) => `<button type="button" class="opcion" data-materia="${escapeHtml(m)}">${escapeHtml(m)}</button>`).join("");
+      if (catalogo.length) listaMaterias.insertAdjacentHTML("afterbegin", `<span class="opciones-titulo">Cursos de tus profesores</span>`);
+      cursosDocente.setCatalogo(catalogo);
+    });
+
   // --- Estudiante ---
   let nivel = "basico";
   const form = app.querySelector("#form-inicio");
-  const materia = form.querySelector("#materia");
-  form.querySelector("#materias").addEventListener("click", (e) => {
+  listaMaterias.addEventListener("click", (e) => {
     const b = e.target.closest("[data-materia]");
     if (!b) return;
     materia.value = b.dataset.materia;
-    form.querySelectorAll("[data-materia]").forEach((x) => x.classList.toggle("elegida", x === b));
+    form.querySelector("#eleccion-materia").hidden = true;
+    listaMaterias.querySelectorAll("[data-materia]").forEach((x) => x.classList.toggle("elegida", x === b));
   });
-  materia.addEventListener("input", () => form.querySelectorAll(".elegida").forEach((x) => x.classList.remove("elegida")));
+  materia.addEventListener("input", () => listaMaterias.querySelectorAll(".elegida").forEach((x) => x.classList.remove("elegida")));
   form.querySelector("#niveles").addEventListener("click", (e) => {
     const b = e.target.closest("[data-nivel]");
     if (!b) return;
@@ -242,16 +279,27 @@ function bienvenida(rol = "estudiante") {
     e.preventDefault();
     const nombre = form.querySelector("#nombre");
     const correo = form.querySelector("#correo");
+    if (!materia.value.trim()) {
+      materia.setCustomValidity("Elige uno de los cursos o escribe el tuyo.");
+      materia.reportValidity();
+      materia.setCustomValidity("");
+      return;
+    }
     for (const campo of [nombre, correo, materia]) {
       if (!campo.checkValidity()) return campo.reportValidity();
     }
     const boton = form.querySelector('button[type="submit"]');
-    cargando(boton, "Revisando la materia...");
+    const textoBoton = boton.innerHTML;
+    cargando(boton, "Revisando el curso...");
     try {
       const elegida = await interpretar(materia.value.trim(), {
         tipo: "materia",
         caja: form.querySelector("#eleccion-materia"),
       });
+      if (!elegida) {
+        materia.select();
+        return listo(boton, textoBoton);
+      }
       materia.value = elegida.valor;
       cargando(boton, "Preparando tu cuaderno...");
       await entrar({
@@ -263,7 +311,7 @@ function bienvenida(rol = "estudiante") {
       });
     } catch (err) {
       ctx.onError(err);
-      listo(boton, "Empezar a estudiar");
+      listo(boton, textoBoton);
     }
   });
 
@@ -285,10 +333,13 @@ function bienvenida(rol = "estudiante") {
     const boton = fd.querySelector('button[type="submit"]');
     cargando(boton, "Comprobando tu código...");
     try {
+      // Si dejó un curso escrito sin presionar Enter, también se agrega
+      if (cursosDocente.pendiente()) await cursosDocente.agregarPendiente();
       const docente = await teacherLogin({
         name: campos[0].value.trim(),
         email: campos[1].value.trim(),
         access_code: campos[2].value,
+        courses: cursosDocente.valores(),
       });
       guardar(CLAVE_DOCENTE, docente);
       iniciarDocente(docente);
@@ -376,21 +427,25 @@ function iniciarApp(sesion) {
         nombre: sesion.student_name || "Estudiante",
         detalle: sesion.course,
         nav: `<button type="button" data-vista="estudiar">${icono.estudiar}<span>Estudiar</span></button>
-              <button type="button" data-vista="practicar">${icono.practicar}<span>Practicar</span></button>`,
+              <button type="button" data-vista="practicar">${icono.practicar}<span>Practicar</span></button>
+              <button type="button" data-vista="avance">${icono.actividad}<span>Mi avance</span></button>`,
         pie: `<button type="button" class="btn btn-borde" id="cambiar" title="Cambiar de materia">${icono.materias}<span>Cambiar de materia</span></button>
               ${botonTema()}`,
       })}
       <main class="contenido">
         <section id="vista-estudiar"></section>
         <section id="vista-practicar" hidden></section>
+        <section id="vista-avance" hidden></section>
       </main>
     </div>
     <dialog class="hoja dialogo" id="dialogo-materias" aria-labelledby="titulo-materias"></dialog>`;
 
   vistas.estudiar = { el: app.querySelector("#vista-estudiar") };
   vistas.practicar = { el: app.querySelector("#vista-practicar") };
+  vistas.avance = { el: app.querySelector("#vista-avance") };
   Object.assign(vistas.estudiar, initEstudiar(vistas.estudiar.el, ctx));
   Object.assign(vistas.practicar, initPracticar(vistas.practicar.el, ctx));
+  Object.assign(vistas.avance, initAvance(vistas.avance.el, ctx));
 
   app.querySelector(".nav").addEventListener("click", (e) => {
     const b = e.target.closest("[data-vista]");
@@ -439,6 +494,7 @@ function iniciarDocente(docente) {
 
   const nav = app.querySelector(".nav");
   const panel = initPanelDocente(app.querySelector("#vista-docente"), ctx, docente, {
+    alCambiarCursos: (courses) => guardar(CLAVE_DOCENTE, { ...docente, courses }),
     alContar: (n) => {
       const c = app.querySelector("#contador-ayuda");
       c.hidden = !n;
@@ -561,6 +617,10 @@ async function abrirMaterias() {
     cargando(boton, "Revisando...");
     try {
       const elegida = await interpretar(campo.value.trim(), { tipo: "materia", caja: form.querySelector("#eleccion-otra") });
+      if (!elegida) {
+        campo.select();
+        return listo(boton, "Empezar");
+      }
       await cambiarA(elegida.valor, elegida.corregido);
     } catch (err) {
       ctx.onError(err);

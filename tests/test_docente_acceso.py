@@ -52,3 +52,37 @@ def test_correo_de_docente_no_entra_como_estudiante_ni_al_reves(make_client) -> 
             json={"student_name": "Ana", "student_email": "ana2@urp.edu.pe", "course": "Historia"},
         )
         assert _login(client, email="ana2@urp.edu.pe").status_code == 409
+
+
+def test_docente_solo_ve_a_los_alumnos_de_sus_cursos(make_client) -> None:
+    with make_client(ChatProvider()) as client:
+        app.dependency_overrides.pop(require_teacher, None)
+        r = client.post(
+            "/api/v1/teachers/login",
+            json={"name": "Gipsy", "email": "profe@urp.edu.pe", "access_code": CODIGO,
+                  "courses": ["Matemática Discreta", "matematica discreta", "Física II"]},
+        )
+        assert r.json()["courses"] == ["Matemática Discreta", "Física II"]
+        auth = {"Authorization": f"Bearer {r.json()['token']}"}
+        assert client.get("/api/v1/courses").json()["courses"] == ["Física II", "Matemática Discreta"]
+
+        def alumno(nombre, correo, curso):
+            return client.post("/api/v1/sessions", json={
+                "student_name": nombre, "student_email": correo, "course": curso}).json()
+
+        # Mal escrito pero casi igual: se guarda con el nombre del profesor
+        assert alumno("Ana", "ana@urp.edu.pe", "Matematica discreta")["course"] == "Matemática Discreta"
+        alumno("Luis", "luis@urp.edu.pe", "Física  II")
+        alumno("Rosa", "rosa@urp.edu.pe", "Historia")
+
+        panel = client.get("/api/v1/audit", headers=auth).json()
+        assert sorted(a["name"] for a in panel["students"]) == ["Ana", "Luis"]
+        assert panel["metrics"]["total_students"] == 2
+        solo_fisica = client.get("/api/v1/audit", params={"course": "física ii"}, headers=auth).json()
+        assert [a["name"] for a in solo_fisica["students"]] == ["Luis"]
+
+        # Cambia sus cursos desde el panel
+        r = client.put("/api/v1/teachers/me/courses", json={"courses": ["Historia"]}, headers=auth)
+        assert r.json()["courses"] == ["Historia"]
+        assert client.get("/api/v1/teachers/me", headers=auth).json()["courses"] == ["Historia"]
+        assert [a["name"] for a in client.get("/api/v1/audit", headers=auth).json()["students"]] == ["Rosa"]

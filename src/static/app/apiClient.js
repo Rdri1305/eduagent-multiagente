@@ -22,7 +22,7 @@ async function request(path, options = {}) {
     response = await fetch(`${API_BASE}${path}`, {
       headers: {
         "Content-Type": "application/json",
-        ...(teacherToken && path.startsWith("/audit") ? { Authorization: `Bearer ${teacherToken}` } : {}),
+        ...(teacherToken && (path.startsWith("/audit") || path.startsWith("/teachers/me")) ? { Authorization: `Bearer ${teacherToken}` } : {}),
         ...(options.headers || {}),
       },
       ...options,
@@ -127,6 +127,7 @@ export function getAudit(filters = {}) {
   const params = new URLSearchParams();
   if (filters.session_id) params.set("session_id", filters.session_id);
   if (filters.status) params.set("status", filters.status);
+  if (filters.course) params.set("course", filters.course);
   const query = params.toString();
   return request(`/audit${query ? `?${query}` : ""}`, { method: "GET" });
 }
@@ -136,4 +137,21 @@ export function resolveEscalation(exerciseId, payload) {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+// Cursos que dictan los docentes (para que el alumno elija el suyo)
+export function getCatalog() {
+  return request("/courses", { method: "GET" });
+}
+
+export function updateTeacherCourses(courses) {
+  return request("/teachers/me/courses", { method: "PUT", body: JSON.stringify({ courses }) });
+}
+
+export function getProgress(sessionId) {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/progress`, { method: "GET" });
+}
+
+export function getTeacherMe() {
+  return request("/teachers/me", { method: "GET" });
 }

@@ -46,3 +46,25 @@ def test_historial_y_materias_inexistentes_dan_404(make_client) -> None:
     with make_client(ChatProvider()) as client:
         assert client.get(f"/api/v1/sessions/{falso}/history").status_code == 404
         assert client.get(f"/api/v1/students/{falso}/courses").status_code == 404
+
+
+def test_fisica_i_y_fisica_ii_son_cursos_distintos(make_client) -> None:
+    with make_client(ChatProvider()) as client:
+        _sesion(client, "Física I")
+        assert _sesion(client, "Fisica II", email="otra@urp.edu.pe")["course"] == "Fisica II"
+        assert _sesion(client, "fisica i", email="otro@urp.edu.pe")["course"] == "Física I"
+
+
+def test_mi_avance_resume_lo_que_hizo_el_estudiante(make_client) -> None:
+    with make_client(ChatProvider(practice_topic="Causas de la independencia")) as client:
+        s = _sesion(client, "Historia del Perú")
+        _chat(client, s["session_id"], message="Ponme un ejercicio")
+        avance = client.get(f"/api/v1/sessions/{s['session_id']}/progress").json()
+        falso = "00000000-0000-0000-0000-000000000009"
+        assert client.get(f"/api/v1/sessions/{falso}/progress").status_code == 404
+    assert avance["course"] == "Historia del Perú"
+    assert avance["exercises"] == 1 and avance["questions"] == 1
+    assert avance["topics"][0]["topic"] == "Causas de la independencia"
+    assert avance["streak_days"] == 1
+    assert len(avance["week"]) == 7 and avance["week"][-1]["active"] is True
+    assert avance["average_score"] is None and avance["scores"] == []
