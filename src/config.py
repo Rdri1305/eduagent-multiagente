@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
 
     gemini_api_key: str = ""
-    primary_model: str = "gemini-2.5-flash"
-    fallback_model: str = "gemini-2.5-flash-lite"
+    primary_model: str = "gemini-3.5-flash-lite"
+    fallback_model: str = "gemini-3.1-flash-lite"
 
     groq_api_key: str = ""
     groq_primary_model: str = "openai/gpt-oss-120b"

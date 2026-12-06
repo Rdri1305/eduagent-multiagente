@@ -93,7 +93,7 @@ class GeminiProvider(LLMProvider):
                 if attempt < 2:
                     await asyncio.sleep(0.5 * (2**attempt))
 
-        # Conmutación automática al modelo de respaldo (gemini-2.5-flash-lite)
+        # Conmutación automática al modelo de respaldo (FALLBACK_MODEL)
         try:
             async with self.semaphore:
                 resp = await asyncio.wait_for(

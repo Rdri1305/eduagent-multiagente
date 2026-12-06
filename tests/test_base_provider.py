@@ -55,13 +55,8 @@ async def test_gemini_fallback_on_429(monkeypatch: pytest.MonkeyPatch) -> None:
     res = await provider.generate_structured("sys", "usr", _DummyOut)
     assert res.parsed.answer == 42
     assert res.used_fallback is True
-    assert res.model_used == "gemini-2.5-flash-lite"
-    assert fake_models.calls == [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash",
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-    ]
+    assert res.model_used == settings.fallback_model
+    assert fake_models.calls == [settings.primary_model] * 3 + [settings.fallback_model]
 
 
 @pytest.mark.asyncio

@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from src.config import get_settings
 from src.main import app
 
 
@@ -11,8 +12,9 @@ def test_health_endpoint() -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["primary_model"] == "gemini-2.5-flash"
-    assert data["fallback_model"] == "gemini-2.5-flash-lite"
+    settings = get_settings()
+    assert data["primary_model"] == settings.primary_model
+    assert data["fallback_model"] == settings.fallback_model
     assert data["selected_provider"] in ("auto", "gemini", "groq")
     assert "gemini" in data["providers"] and "groq" in data["providers"]
 
