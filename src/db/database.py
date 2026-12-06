@@ -49,3 +49,7 @@ def _add_missing_columns() -> None:
     if "fecha_creacion" not in columnas:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE ejercicios ADD COLUMN fecha_creacion DATETIME"))
+    columnas = {c["name"] for c in inspect(engine).get_columns("docentes")}
+    if "cursos" not in columnas:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE docentes ADD COLUMN cursos JSON NOT NULL DEFAULT '[]'"))

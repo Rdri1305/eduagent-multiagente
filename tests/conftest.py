@@ -1,5 +1,7 @@
 """Fixtures compartidos: SQLite en memoria y cliente con un LLMProvider falso."""
 
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -8,9 +10,12 @@ from sqlalchemy.pool import StaticPool
 
 from src.agents import guards
 from src.api.deps import get_llm_provider
+from src.api.teacher_auth import require_teacher
 from src.db.database import Base, get_db
 from src.main import app
 from src.providers.base import LLMProvider
+
+TEST_TEACHER_ID = uuid.UUID("00000000-0000-0000-0000-0000000000aa")
 
 
 @pytest.fixture
@@ -40,6 +45,7 @@ def make_client(db_session_factory, monkeypatch):
 
         app.dependency_overrides[get_db] = _get_db
         app.dependency_overrides[get_llm_provider] = lambda: provider
+        app.dependency_overrides[require_teacher] = lambda: TEST_TEACHER_ID
         return TestClient(app)
 
     yield _make

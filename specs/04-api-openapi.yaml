@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: >
     API REST para EduAgent: Sistema Multiagente de Apoyo Académico Adaptativo
-    multimateria (Curso Piloto: Estructuras de Datos). Única fuente de verdad para FastAPI y clientes.
+    para cualquier materia. Los alumnos eligen el curso que dicta su docente; el panel docente
+    exige el token que entrega POST /teachers/login. Única fuente de verdad para FastAPI y clientes.
 servers:
   - url: http://localhost:8000/api/v1
     description: Servidor local MVP
@@ -17,6 +18,97 @@ tags:
   - name: Audit
 
 paths:
+  /courses:
+    get:
+      tags: [Sessions]
+      summary: Catálogo de cursos que dictan los docentes (para que el alumno elija el suyo)
+      responses:
+        "200":
+          description: Cursos sin repetir, en orden alfabético
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courses]
+                properties:
+                  courses:
+                    type: array
+                    items:
+                      type: string
+                    example: ["Física II", "Matemática Discreta"]
+
+  /teachers/login:
+    post:
+      tags: [Audit]
+      summary: Ingreso del docente con el código de docente (busca o crea al docente por correo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherLoginRequest"
+      responses:
+        "200":
+          description: Docente autenticado; el token se envía como Authorization Bearer al panel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeacherLoginResponse"
+        "401":
+          description: El código de docente no es correcto
+        "409":
+          description: El correo ya está registrado como estudiante
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /teachers/me:
+    get:
+      tags: [Audit]
+      summary: Perfil del docente autenticado (nombre, correo y cursos)
+      security:
+        - teacherToken: []
+      responses:
+        "200":
+          description: Perfil del docente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeacherProfile"
+        "401":
+          description: Falta el token de docente o no es válido
+
+  /teachers/me/courses:
+    put:
+      tags: [Audit]
+      summary: Cambiar los cursos que enseña el docente (y por tanto qué alumnos ve)
+      security:
+        - teacherToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courses]
+              properties:
+                courses:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: string
+                    minLength: 2
+                    maxLength: 80
+      responses:
+        "200":
+          description: Cursos guardados (con el nombre ya registrado de cada curso, sin repetidos)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeacherProfile"
+        "401":
+          description: Falta el token de docente o no es válido
+
   /health:
     get:
       tags: [Health]
@@ -72,11 +164,14 @@ paths:
               $ref: "#/components/schemas/InterpretRequest"
       responses:
         "200":
-          description: Texto normalizado o hasta 3 sugerencias (nunca bloquea)
+          description: >
+            Texto normalizado (usa el nombre exacto del catálogo de cursos si coincide), hasta 3
+            sugerencias, o recognized=false si el texto no parece una materia real.
+            Si la IA falla, devuelve el texto tal cual (nunca bloquea por una caída).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Interpretacion"
+                $ref: "#/components/schemas/InterpretResponse"
 
   /students/{student_id}/courses:
     get:
@@ -120,6 +215,27 @@ paths:
                 $ref: "#/components/schemas/SessionResponse"
         "422":
           $ref: "#/components/responses/ValidationError"
+
+  /sessions/{session_id}/progress:
+    get:
+      tags: [Sessions]
+      summary: Resumen del avance del estudiante en una materia (vista «Mi avance»)
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notas, temas, racha de días y actividad de la semana
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressSummary"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
 
   /sessions/{session_id}/history:
     get:
@@ -271,8 +387,20 @@ paths:
   /audit:
     get:
       tags: [Audit]
-      summary: Consultar métricas, trazas y casos escalados para el docente (CU-04 / CU-05)
+      summary: Consultar métricas, alumnos, trazas y casos escalados de los cursos del docente (CU-04 / CU-05)
+      description: >
+        Solo incluye las sesiones de los cursos que enseña el docente autenticado
+        (un docente sin cursos registrados ve todas).
+      security:
+        - teacherToken: []
       parameters:
+        - name: course
+          in: query
+          required: false
+          description: Filtrar por uno de los cursos del docente (sin importar mayúsculas ni tildes)
+          schema:
+            type: string
+            maxLength: 80
         - name: session_id
           in: query
           required: false
@@ -292,11 +420,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditSummaryResponse"
+        "401":
+          description: Falta el token de docente o no es válido
 
   /audit/escalations/{exercise_id}/resolve:
     post:
       tags: [Audit]
       summary: Aprobación y retroalimentación humana del docente sobre un caso escalado (CU-05)
+      security:
+        - teacherToken: []
       parameters:
         - name: exercise_id
           in: path
@@ -326,6 +458,10 @@ paths:
                     type: string
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "401":
+          description: Falta el token de docente o no es válido
+        "403":
+          description: teacher_id no coincide con el docente autenticado
         "409":
           description: El ejercicio no está en estado ESCALATED
           content:
@@ -334,6 +470,12 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
 components:
+  securitySchemes:
+    teacherToken:
+      type: http
+      scheme: bearer
+      description: Token firmado con HMAC-SHA256 que entrega POST /teachers/login
+
   responses:
     ValidationError:
       description: Error de validación de entrada
@@ -484,6 +626,10 @@ components:
           type: integer
           minimum: 0
           maximum: 3
+        teacher_note:
+          type: string
+          nullable: true
+          description: Comentario del docente si revisó el ejercicio escalado
 
     SubmitAttemptRequest:
       type: object
@@ -640,6 +786,30 @@ components:
               type: object
               additionalProperties:
                 type: integer
+            total_students:
+              type: integer
+        students:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              email:
+                type: string
+              courses:
+                type: array
+                items:
+                  type: string
+              exercises:
+                type: integer
+              solved:
+                type: integer
+              escalated:
+                type: integer
+              average_score:
+                type: number
+                nullable: true
         escalated_exercises:
           type: array
           items:
@@ -657,6 +827,21 @@ components:
                 type: integer
               status:
                 $ref: "#/components/schemas/ExerciseStatus"
+              student_name:
+                type: string
+              course:
+                type: string
+              statement:
+                type: string
+              last_answer:
+                type: string
+                nullable: true
+              last_diagnosis:
+                type: string
+                nullable: true
+              last_score:
+                type: number
+                nullable: true
         traces:
           type: array
           items:
@@ -675,6 +860,122 @@ components:
               timestamp:
                 type: string
                 format: date-time
+              student_name:
+                type: string
+              course:
+                type: string
+
+    TeacherLoginRequest:
+      type: object
+      required: [name, email, access_code]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        access_code:
+          type: string
+          description: Código de docente (variable TEACHER_ACCESS_CODE)
+        courses:
+          type: array
+          maxItems: 8
+          description: Cursos que enseña. Opcional si ya los registró antes.
+          items:
+            type: string
+            minLength: 2
+            maxLength: 80
+
+    TeacherProfile:
+      type: object
+      required: [teacher_id, name, email, courses]
+      properties:
+        teacher_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        courses:
+          type: array
+          items:
+            type: string
+
+    TeacherLoginResponse:
+      allOf:
+        - $ref: "#/components/schemas/TeacherProfile"
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+
+    ProgressSummary:
+      type: object
+      properties:
+        course:
+          type: string
+        current_difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        exercises:
+          type: integer
+        solved:
+          type: integer
+        reviewed:
+          type: integer
+        attempts:
+          type: integer
+        questions:
+          type: integer
+          description: Preguntas hechas al tutor en el chat
+        average_score:
+          type: number
+          nullable: true
+        best_score:
+          type: number
+          nullable: true
+        streak_days:
+          type: integer
+          description: Días seguidos estudiando (hora de Lima)
+        week:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              active:
+                type: boolean
+        scores:
+          type: array
+          items:
+            type: object
+            properties:
+              score:
+                type: number
+              topic:
+                type: string
+              date:
+                type: string
+                format: date-time
+        topics:
+          type: array
+          items:
+            type: object
+            properties:
+              topic:
+                type: string
+              exercises:
+                type: integer
+              solved:
+                type: integer
+              best_score:
+                type: number
+                nullable: true
 
     ErrorResponse:
       type: object
@@ -716,6 +1017,16 @@ components:
           type: array
           items:
             type: string
+
+    InterpretResponse:
+      allOf:
+        - $ref: "#/components/schemas/Interpretacion"
+        - type: object
+          properties:
+            recognized:
+              type: boolean
+              default: true
+              description: false si el texto no parece una materia o tema real
 
     CourseProgress:
       type: object

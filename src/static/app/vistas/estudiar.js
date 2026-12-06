@@ -16,9 +16,11 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     "Tengo una tarea y no sé por dónde empezar",
     "Ponme un ejercicio para practicar",
   ];
+  const primerNombre = (session.student_name || "").trim().split(/\s+/)[0];
   let mensajes = [];
   let imagen = null;
   let ocupado = false;
+  let pintadas = 0; // Solo los mensajes nuevos entran con animación
   const pantalla = createScreenShare(pintarPantalla);
 
   el.innerHTML = `
@@ -30,7 +32,7 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
       <div class="conversacion" id="conversacion" aria-live="polite"></div>
       <div>
         <div class="sugerencias" id="sugerencias">
-          ${sugerencias.map((s) => `<button type="button" class="opcion">${escapeHtml(s)}</button>`).join("")}
+          ${sugerencias.map((s) => `<button type="button" class="opcion" data-texto="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
         </div>
         <form class="redactor" id="redactor">
           <div class="adjunto" id="adjunto" hidden></div>
@@ -53,18 +55,22 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
   function pintar() {
     const lista = mensajes.length
       ? mensajes
-      : [{ rol: "tutor", texto: `Hola, ${session.student_name || ""}. ¿Qué tema de ${session.course} quieres repasar?` }];
+      : [{ rol: "tutor", texto: `Hola${primerNombre ? `, ${primerNombre}` : ""}. ¿Qué tema de ${session.course} quieres repasar hoy? Puedes escribir tu duda o subir una foto de tu tarea.` }];
     $("#conversacion").innerHTML =
       lista
         .map(
-          (m) => `<div class="burbuja ${m.rol}">${m.imagen ? `<img src="${m.imagen}" alt="Imagen enviada" />` : ""}${
+          (m, i) => `<div class="burbuja ${m.rol}${i >= pintadas ? " nueva" : ""}">${m.imagen ? `<img src="${m.imagen}" alt="Imagen enviada" />` : ""}${
             m.rol === "tutor" ? formatMarkdown(m.texto) : escapeHtml(m.texto)
           }${m.ejercicio ? `<br /><button type="button" class="btn btn-tinta" data-ir-ejercicio>${icono.practicar}Ir al ejercicio</button>` : ""}</div>`
         )
-        .join("") + (ocupado ? `<div class="burbuja tutor pensando">Pensando...</div>` : "");
+        .join("") +
+      (ocupado
+        ? `<div class="burbuja tutor pensando" aria-label="El tutor está escribiendo"><span></span><span></span><span></span></div>`
+        : "");
+    pintadas = lista.length;
+    $("#sugerencias").hidden = mensajes.length > 0;
     const conv = $("#conversacion");
     conv.scrollTop = conv.scrollHeight;
-    $("#sugerencias").hidden = mensajes.length > 0;
     $("#btn-enviar").disabled = ocupado;
     $("#btn-respuesta").disabled = ocupado;
   }
@@ -160,14 +166,14 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     if (pantalla.isActive()) return pantalla.stop();
     try {
       await pantalla.start(window);
-      onNotify("success", "Listo: veré tu pantalla cada vez que me escribas.");
+      onNotify("success", "Compartiendo pantalla. La veré cada vez que me escribas.");
     } catch (err) {
       if (err?.name !== "NotAllowedError") onNotify("error", "Este navegador no permite compartir la pantalla.");
     }
   });
   $("#sugerencias").addEventListener("click", (e) => {
-    const b = e.target.closest(".opcion");
-    if (b) enviar(b.textContent, false);
+    const s = e.target.closest("[data-texto]");
+    if (s) enviar(s.dataset.texto, false);
   });
   $("#conversacion").addEventListener("click", (e) => {
     if (e.target.closest("[data-ir-ejercicio]")) ir("practicar");
@@ -180,6 +186,7 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     cargar: (guardados) => {
       if (mensajes.length || !guardados?.length) return;
       mensajes = guardados.map((m) => ({ rol: m.role === "estudiante" ? "estudiante" : "tutor", texto: m.content }));
+      pintadas = mensajes.length; // La conversación guardada aparece de una vez
       pintar();
     },
     destruir: () => pantalla.isActive() && pantalla.stop(),

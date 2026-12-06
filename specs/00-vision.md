@@ -20,12 +20,14 @@ En cursos universitarios masivos (más de 40 estudiantes por aula), el docente n
 - **OE4 (Calidad Verificable):** Cumplir escenarios medibles de modificabilidad, confiabilidad, rendimiento y seguridad.
 
 ## 4. Dentro del Alcance (Versión Final)
-- **Soporte multimateria (curso piloto: *Estructuras de Datos*):** Sesiones adaptadas a cualquier materia (ciencias, letras, idiomas, programación) con intérprete tolerante a errores de tipeo y progreso guardado por correo y materia.
+- **Soporte multimateria:** Sesiones adaptadas a cualquier materia (ciencias, letras, idiomas, programación). Los alumnos eligen el curso que dicta su docente; lo escrito a mano se corrige con el intérprete y el progreso queda guardado por correo y curso.
+- **Roles separados:** El estudiante entra con nombre y correo; el docente, además, con un código de docente y los cursos que enseña. El panel docente solo muestra a los alumnos de esos cursos.
+- **Seguimiento del estudiante («Mi avance»):** Racha de días estudiando, nota promedio, gráfico de notas y temas practicados.
 - **Generación parametrizada:** Ejercicios en 3 niveles de dificultad (`basico`, `intermedio`, `avanzado`) con casos de ejemplo visibles (en programación) y solución modelo interna.
 - **Verificación lógica sin ejecución:** Análisis estático/semántico de código, texto o fotografía de hoja manuscrita mediante LLM (sin ejecutar programas en servidor).
 - **Tutoría socrática multinivel y chat de estudio:** 3 niveles de pistas graduales en ejercicios evaluados sin revelar jamás la solución modelo, más un chat de estudio en modo guía con soporte opcional de captura de pantalla.
 - **Adaptatividad de dificultad:** Ajuste automático del nivel sugerido según desempeño e intentos.
-- **Trazabilidad y Panel Docente:** Registro de sesiones, intentos, evaluaciones, consumo/latencia y consulta de casos escalados para revisión humana del docente.
+- **Trazabilidad y Panel Docente:** Registro de sesiones, intentos, evaluaciones, consumo/latencia; casos escalados para revisión humana (el comentario del docente le aparece al alumno), lista de alumnos con su avance y filtro por curso.
 - **Persistencia:** Base de datos relacional SQLite (migrable a PostgreSQL vía SQLAlchemy/Alembic) y checkpoints de LangGraph (`SqliteSaver`).
 - **Proveedores IA:** Google Gemini (`gemini-3.5-flash-lite` principal y `gemini-3.1-flash-lite` respaldo) con conmutación automática a Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` para visión y `meta-llama/llama-prompt-guard-2-86m` para guardia de entrada) detrás del puerto `LLMProvider`.
 

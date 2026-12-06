@@ -17,3 +17,9 @@ class Interpretacion(BaseModel):
     corrected: str = Field(min_length=1, max_length=100)
     confident: bool
     suggestions: list[str] = Field(default_factory=list)  # Se recortan a 3 en la API
+
+
+class InterpretResponse(Interpretacion):
+    """Respuesta de la API: recognized=False si el texto no parece una materia o tema real."""
+
+    recognized: bool = True

@@ -53,6 +53,7 @@ class ExercisePublicSchema(BaseModel):
     status: ExerciseStatus
     hints_given: int = Field(ge=0, le=3)
     attempts_count: int = Field(ge=0, le=3)
+    teacher_note: Optional[str] = None  # Comentario del docente tras revisar el caso
 
 
 class CreateExerciseRequest(BaseModel):

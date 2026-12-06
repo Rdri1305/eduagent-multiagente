@@ -80,8 +80,8 @@ Agente Principal y Subagentes:
 - Orquestacion de Agentes: LangGraph (StateGraph + Checkpointing con SqliteSaver).
 - Base de Datos (MVP): SQLite con SQLAlchemy ORM + Alembic (migrable a PostgreSQL).
 - Proveedor IA (Puerto LLMProvider):
-  * Principal: gemini-2.5-flash (salida estructurada con response_mime_type y response_schema).
-  * Respaldo automatico (HTTP 429 / timeout): gemini-2.5-flash-lite.
+  * Principal: gemini-3.5-flash-lite (salida estructurada con response_mime_type y response_schema).
+  * Respaldo automatico (HTTP 429 / timeout): gemini-3.1-flash-lite y luego Groq.
   * Alternativa local intercambiable: Ollama.
 - Seguridad en transporte y secretos: TLS (HTTPS) y API keys en variables de entorno (.env).
 - Cliente MVP: Interfaz web minima o CLI conectada a la API REST.
@@ -148,7 +148,7 @@ Base URL local: http://localhost:8000/api/v1
 - Resiliencia ante fallos:
   * Semaforo de concurrencia: MAX_CONCURRENT_LLM = 5.
   * Timeout duro por llamada LLM: 20.0 s (tope de seguridad; meta de evaluacion + pista: P90 < 5.0 s).
-  * Ante HTTP 429 o timeout: backoff exponencial + conmutacion a gemini-2.5-flash-lite.
+  * Ante HTTP 429 o timeout: backoff exponencial + conmutacion a gemini-3.1-flash-lite (y luego Groq).
 
 - Trazabilidad:
   * Cada paso del grafo guarda un registro en TrazaAuditoria (session_id, step_id,
@@ -232,5 +232,5 @@ Pruebas planificadas:
     con fail-open ante errores de red).
   * Visor de cuota/estado por proveedor (src/providers/quota.py, headers
     x-ratelimit-* de Groq, GET /api/v1/health) y selector manual de proveedor
-    (Auto / Gemini / Groq) via POST /api/v1/health/provider y barra superior UI.
+    (Auto / Gemini / Groq) via POST /api/v1/health/provider y Panel docente -> Que hizo la IA -> Motor de IA.
 ================================================================================

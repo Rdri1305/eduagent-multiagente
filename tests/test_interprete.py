@@ -26,7 +26,7 @@ def test_corrige_materia_mal_escrita(make_client) -> None:
     with make_client(ia) as client:
         r = _post(client, text="mate discrtw")
     assert r.status_code == 200
-    assert r.json() == {"corrected": "Matemática Discreta", "confident": True, "suggestions": []}
+    assert r.json() == {"corrected": "Matemática Discreta", "confident": True, "suggestions": [], "recognized": True}
     assert "<texto>mate discrtw</texto>" in ia.prompts[0]
 
 
@@ -39,17 +39,33 @@ def test_ofrece_opciones_si_es_ambiguo(make_client) -> None:
     assert "Materia que estudia: Matemática" in ia.prompts[0]
 
 
-@pytest.mark.parametrize(
-    "ia",
-    [
-        Interprete(error=LLMUpstreamError("429")),
-        Interprete({"corrected": "???", "confident": False, "suggestions": []}),
-    ],
-)
-def test_si_no_entiende_o_falla_deja_el_texto(make_client, ia) -> None:
-    with make_client(ia) as client:
+def test_si_la_ia_falla_deja_el_texto(make_client) -> None:
+    with make_client(Interprete(error=LLMUpstreamError("429"))) as client:
         r = _post(client, text="asdfgh")
-    assert r.json() == {"corrected": "asdfgh", "confident": True, "suggestions": []}
+    assert r.json() == {"corrected": "asdfgh", "confident": True, "suggestions": [], "recognized": True}
+
+
+def test_si_no_reconoce_la_materia_lo_dice(make_client) -> None:
+    ia = Interprete({"corrected": "???", "confident": False, "suggestions": []})
+    with make_client(ia) as client:
+        r = _post(client, text="dd")
+    assert r.json()["recognized"] is False
+
+
+def test_usa_el_nombre_del_curso_que_dicta_el_profesor(make_client) -> None:
+    ia = Interprete({"corrected": "Mate Discreta", "confident": True, "suggestions": []})
+    with make_client(ia) as client:
+        r = client.post("/api/v1/teachers/login", json={
+            "name": "Prof. Ruiz", "email": "ruiz@urp.edu.pe", "access_code": "DOCENTE-URP",
+            "courses": ["Matemática Discreta"]})
+        assert r.status_code == 200, r.text
+        # Escrito casi igual: no hace falta la IA
+        r = _post(client, text="matematica  discrta")
+        assert r.json()["corrected"] == "Matemática Discreta"
+        assert ia.prompts == []
+        # Muy distinto: la IA recibe la lista de cursos
+        _post(client, text="mate discrtw")
+        assert "Matemática Discreta" in ia.prompts[0]
 
 
 def test_texto_sospechoso_no_llega_a_la_ia(make_client) -> None:

@@ -52,6 +52,7 @@ Copia el archivo de ejemplo:
 Abre .env con cualquier editor y coloca tu clave real de Gemini (y opcionalmente Groq):
   GEMINI_API_KEY=tu_clave_real_de_google_ai_studio
   GROQ_API_KEY=tu_clave_real_de_groq_opcional
+  TEACHER_ACCESS_CODE=DOCENTE-URP   (codigo para entrar al panel docente)
 
 (Si configuras ambas, el sistema usa Gemini primero y cambia automaticamente a Groq
  si Gemini falla por trafico o cuota. Si solo configuras una, usa esa automaticamente.
@@ -84,6 +85,29 @@ Una vez iniciado, abre en tu navegador:
   - Documentacion interactiva (Swagger):        http://127.0.0.1:8000/docs
   - Health check del servicio:                  http://127.0.0.1:8000/api/v1/health
 
+Desde VS Code (sin activar el entorno), en la terminal de la carpeta del proyecto:
+  .\.venv\Scripts\python.exe -m uvicorn src.main:app --port 8000
+
+--------------------------------------------------------------------------------
+5.1 COMO USAR LA APP (ALUMNO Y DOCENTE)
+--------------------------------------------------------------------------------
+Orden recomendado para la demo:
+  1. DOCENTE: en la pantalla de inicio elige "Soy docente". Escribe nombre,
+     correo, los cursos que ensenas (ej. "mate discreta" -> se guarda como
+     "Matematica Discreta") y el codigo de docente: DOCENTE-URP
+     (o el valor de TEACHER_ACCESS_CODE en tu .env).
+  2. ALUMNO: cierra sesion, elige "Soy estudiante", escribe nombre y correo y
+     elige el curso en la lista "Cursos de tus profesores" (o escribelo; si
+     esta mal escrito se corrige, y si no es un curso, como "dd", no deja entrar).
+  3. El alumno usa Estudiar (chat tutor), Practicar (ejercicios con nota sobre 20,
+     pistas y foto de la hoja) y Mi avance (racha, notas y temas).
+  4. Si el alumno falla un ejercicio 3 veces, le aparece al docente en
+     "Necesitan tu ayuda". El docente deja un comentario y el alumno lo ve.
+  5. El panel docente tiene tres secciones: Necesitan tu ayuda, Tus alumnos y
+     Que hizo la IA. Solo muestra a los alumnos de los cursos del docente.
+
+Modo sin IA (no necesita clave): probar\PROBAR.bat -> opcion 3 (puerto 8001).
+
 --------------------------------------------------------------------------------
 6. FLUJO RAPIDO SI VAS A SEGUIR DESARROLLANDO EN LA PC DE LA UNIVERSIDAD
 --------------------------------------------------------------------------------
@@ -97,21 +121,22 @@ Una vez iniciado, abre en tu navegador:
    git push origin main
 
 --------------------------------------------------------------------------------
-7. PROVEEDOR DE RESPALDO CON GROQ E IDEA FUTURA DE VISOR/SELECTOR DE CUOTA
+7. PROVEEDOR DE RESPALDO CON GROQ Y SELECTOR DE MOTOR DE IA
 --------------------------------------------------------------------------------
 - El sistema ya cuenta con respaldo automatico a Groq (src/providers/groq.py y
   src/providers/fallback.py):
-  * Principal: Gemini (gemini-2.5-flash -> gemini-2.5-flash-lite)
+  * Principal: Gemini (gemini-3.5-flash-lite -> gemini-3.1-flash-lite)
   * Respaldo automatico si Gemini falla por trafico/cuota:
     Groq (openai/gpt-oss-120b -> openai/gpt-oss-20b)
 - Modelos de produccion disponibles en Groq (console.groq.com):
   * openai/gpt-oss-120b      (principal por defecto; razonamiento avanzado y JSON)
   * openai/gpt-oss-20b       (respaldo rapido por defecto; ~1000 tps)
-  * llama-3.1-8b-instant     (alternativa ultra rapida; ~560 tps)
+  * qwen/qwen3.8-27b         (modelo con vision: lee fotos de la hoja e imagenes)
+  * meta-llama/llama-prompt-guard-2-86m (clasificador de seguridad del input_guard)
   (Para consultar la lista en vivo: GET https://api.groq.com/openai/v1/models)
 
 - [IMPLEMENTADO]:
-  1. Visor/selector de cuota en la barra superior de la interfaz web: muestra el
+  1. Visor/selector de cuota en Panel docente -> Que hizo la IA -> Motor de IA: muestra el
      estado de Gemini y las solicitudes restantes de Groq (headers
      x-ratelimit-remaining-requests) y permite cambiar entre Auto, Solo Gemini y
      Solo Groq mediante POST /api/v1/health/provider.

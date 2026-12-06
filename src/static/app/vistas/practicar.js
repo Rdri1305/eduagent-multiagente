@@ -22,15 +22,33 @@ async function leerFoto(archivo) {
 }
 
 // La nota se muestra sobre 20, como en el colegio y la universidad.
-function nota(score, aprobada) {
+// Cuando la nota es nueva, el círculo se dibuja y el número sube contando.
+function nota(score, aprobada, animar) {
   const vigesimal = Math.round(score / 5);
-  return `<div class="nota ${aprobada ? "aprobada" : "desaprobada"}" role="img" aria-label="Nota ${vigesimal} de 20">
+  return `<div class="nota ${aprobada ? "aprobada" : "desaprobada"}${animar ? " animar" : ""}" role="img" aria-label="Nota ${vigesimal} de 20">
     <svg viewBox="0 0 112 112" aria-hidden="true">
-      <path d="M58 8c27 1 47 22 46 48-1 27-23 48-50 47C28 102 8 81 9 55 10 30 30 9 56 9c5 0 9 1 12 3"
+      <path pathLength="1" d="M58 8c27 1 47 22 46 48-1 27-23 48-50 47C28 102 8 81 9 55 10 30 30 9 56 9c5 0 9 1 12 3"
         fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
     </svg>
-    <div><span class="valor">${vigesimal}</span><small>de 20</small></div>
+    <div><span class="valor" data-hasta="${vigesimal}">${animar ? 0 : vigesimal}</span><small>de 20</small></div>
   </div>`;
+}
+
+function contarNota(el) {
+  const valor = el.querySelector(".nota.animar .valor");
+  if (!valor) return;
+  const hasta = Number(valor.dataset.hasta);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    valor.textContent = hasta;
+    return;
+  }
+  const inicio = performance.now() + 250;
+  const paso = (t) => {
+    const p = Math.max(0, Math.min(1, (t - inicio) / 900));
+    valor.textContent = Math.round(hasta * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
 }
 
 function criterio(nombre, valor, max) {
@@ -43,6 +61,8 @@ export function initPracticar(el, { onNotify, onError }) {
   let borrador = "";
   let foto = null;
   let idActual = null;
+  let notaAnimada = null; // El intento cuya nota ya se animó
+  let pistaAnimada = null;
   let ocupado = "";
 
   el.innerHTML = `
@@ -133,6 +153,8 @@ export function initPracticar(el, { onNotify, onError }) {
       <div class="enunciado">${formatMarkdown(ej.statement)}</div>
       ${ej.constraints?.length ? `<div><h3>Ten en cuenta</h3><ul class="condiciones">${ej.constraints.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul></div>` : ""}
       ${ejemplos ? `<div><h3>Ejemplos</h3><table><thead><tr><th>Entrada</th><th>Salida esperada</th></tr></thead><tbody>${ejemplos}</tbody></table></div>` : ""}
+      ${ej.teacher_note ? `<div class="comentario-profesor">${icono.docente}<div><b>Comentario de tu profesor</b><p>${escapeHtml(ej.teacher_note)}</p></div></div>` : ""}
+      <div class="zona-respuesta" ${activo ? "" : "hidden"}>
       <div class="campo">
         <label for="respuesta">Tu respuesta</label>
         <textarea id="respuesta" class="respuesta" maxlength="8000" placeholder="Escribe tu respuesta y cómo llegaste a ella. Si lo resolviste en tu cuaderno, sube una foto de tu hoja." ${activo ? "" : "disabled"}>${escapeHtml(borrador)}</textarea>
@@ -148,10 +170,11 @@ export function initPracticar(el, { onNotify, onError }) {
         <input type="file" id="archivo-foto" accept="image/*" hidden />` : ""}
         <button type="button" class="btn btn-resaltar" id="btn-pedir-pista" ${activo && !ocupado && ej.hints_given < 3 ? "" : "disabled"}>${icono.pista}${ocupado === "pista" ? "Pensando una pista..." : "Pedir pista"}</button>
       </div>
-      ${ev || pista || ej.status === "ESCALATED" ? `<div class="correccion">
-        ${ev ? `${nota(ev.score, ev.is_correct)}
+      </div>
+      ${ev || pista || ej.status === "ESCALATED" ? `<div class="correccion${ev && notaAnimada !== intento ? " animar" : ""}">
+        ${ev ? `${nota(ev.score, ev.is_correct, notaAnimada !== intento)}
         <div class="veredicto">
-          <h3>${ev.is_correct ? "¡Bien hecho! Ejercicio aprobado" : "Todavía no, pero vas por buen camino"}</h3>
+          <h3>${ev.is_correct ? "Ejercicio aprobado" : "Todavía no, pero vas por buen camino"}</h3>
           <div class="rubrica">
             ${criterio("Exactitud", ev.rubric.accuracy, 50)}
             ${criterio("Razonamiento", ev.rubric.reasoning, 30)}
@@ -162,7 +185,7 @@ export function initPracticar(el, { onNotify, onError }) {
           <p>${escapeHtml(ev.diagnostics.summary)}</p>
           ${ev.diagnostics.failed_edge_cases?.length ? `<div><h3>Revisa esto</h3><ul>${ev.diagnostics.failed_edge_cases.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul></div>` : ""}
         </div>` : ""}
-        ${pista ? `<div class="pista">
+        ${pista ? `<div class="pista${pistaAnimada !== pista ? " entra" : ""}">
           <span class="nivel">${NIVEL_PISTA[pista.hint_level] || `Pista ${pista.hint_level}`}</span>
           <p class="pregunta">${escapeHtml(pista.socratic_question)}</p>
           <p>${escapeHtml(pista.pedagogical_tip)}</p>
@@ -172,6 +195,11 @@ export function initPracticar(el, { onNotify, onError }) {
       </div>` : ""}
     </article>`;
 
+    if (ev && notaAnimada !== intento) {
+      contarNota(area);
+      notaAnimada = intento;
+    }
+    pistaAnimada = pista;
     const resp = $("#respuesta");
     resp?.addEventListener("input", () => (borrador = resp.value));
     resp?.addEventListener("paste", (e) => {
@@ -227,7 +255,7 @@ export function initPracticar(el, { onNotify, onError }) {
         lastAttempt: r,
         lastHint: r.feedback || null,
       });
-      if (r.evaluation.is_correct) onNotify("success", `¡Aprobado con ${Math.round(r.evaluation.score / 5)} de 20!`);
+      if (r.evaluation.is_correct) onNotify("success", `Aprobado con ${Math.round(r.evaluation.score / 5)} de 20.`);
     } catch (err) {
       onError(err);
     } finally {

@@ -1,7 +1,7 @@
 # 01 — Historias de Usuario y Criterios de Aceptación
 
 ## HU-01: Solicitar ejercicio adaptativo
-**Como** estudiante de Estructuras de Datos,  
+**Como** estudiante de cualquier curso,  
 **quiero** solicitar un ejercicio indicando tema y dificultad (o usando mi nivel adaptativo actual),  
 **para** practicar problemas acordes a mi progreso sin recibir la solución de antemano.
 
@@ -51,13 +51,14 @@
 ---
 
 ## HU-05: Consultar métricas de aprendizaje (Docente)
-**Como** docente del curso piloto,  
-**quiero** consultar sesiones, intentos, puntajes promedio y errores frecuentes,  
-**para** identificar qué temas de Estructuras de Datos requieren refuerzo en clase.
+**Como** docente de uno o varios cursos,  
+**quiero** consultar sesiones, intentos, puntajes promedio y errores frecuentes de mis alumnos,  
+**para** identificar qué temas requieren refuerzo en clase.
 
 - **Trazabilidad:** `RF-06`, `RF-07`, `CU-04`, `RNF-05`
 - **Criterios de Aceptación:**
-  - **Dado** que existen sesiones e intentos registrados, **cuando** consulto `GET /audit`, **entonces** recibo métricas agregadas (tasa de resolución, puntaje promedio, categorías de error frecuentes, latencia promedio y tokens/llamadas) y listado de trazas filtrables por `session_id` o `status`.
+  - **Dado** que existen sesiones e intentos registrados, **cuando** consulto `GET /audit`, **entonces** recibo métricas agregadas (alumnos, tasa de resolución, puntaje promedio, categorías de error frecuentes y latencia promedio), la lista de alumnos con su avance y las trazas filtrables por `session_id`, `status` o `course`, **solo de los cursos que enseño**.
+  - **Dado** que no envío el token de docente, **cuando** consulto `GET /audit`, **entonces** recibo `401`.
 
 ---
 
@@ -131,3 +132,30 @@
 - **Criterios de Aceptación:**
   - **Dado** un texto con errores de tipeo (ej. `"mate discrtw"`), **cuando** llamo a `POST /interpret`, **entonces** retorna la interpretación normalizada (`confident = true`) o hasta 3 sugerencias (`confident = false`), sin bloquear nunca al usuario si falla la IA.
   - **Dado** un estudiante existente identificado por su correo, **cuando** inicia sesión en la misma materia (ignorando mayúsculas y tildes) o consulta `GET /students/{student_id}/courses` y `GET /sessions/{session_id}/history`, **entonces** retoma su sesión (`resumed = true`) con su chat y ejercicios previos.
+
+---
+
+## HU-12: Ingresar como docente con código y registrar los cursos que enseño
+**Como** docente,  
+**quiero** entrar al panel con un código que solo tienen los profesores y registrar los cursos que dicto,  
+**para** que los alumnos no vean el panel y yo vea solo a los alumnos de mis cursos.
+
+- **Trazabilidad:** `POST /teachers/login`, `GET /teachers/me`, `PUT /teachers/me/courses`, `GET /courses`, `GET /audit`, `07-seguridad-errores.md` §1
+- **Criterios de Aceptación:**
+  - **Dado** un código incorrecto, **cuando** llamo a `POST /teachers/login`, **entonces** recibo `401` y no obtengo token.
+  - **Dado** el código correcto y la lista `["Matemática Discreta", "matematica discreta", "Física II"]`, **cuando** entro, **entonces** se guardan `["Matemática Discreta", "Física II"]` (sin repetidos) y recibo un token firmado.
+  - **Dado** un correo ya registrado como estudiante, **cuando** intento entrar como docente, **entonces** recibo `409` (y viceversa al crear una sesión de estudiante con el correo de un docente).
+  - **Dado** alumnos en «Matemática Discreta» y en «Historia», **cuando** el docente de «Matemática Discreta» consulta `GET /audit`, **entonces** solo ve a los primeros; con `?course=` filtra uno de sus cursos.
+
+---
+
+## HU-13: Elegir mi curso de la lista y ver mi avance
+**Como** estudiante,  
+**quiero** elegir mi curso de la lista de cursos de mis profesores y ver cómo voy,  
+**para** quedar en el curso correcto y mantener la motivación.
+
+- **Trazabilidad:** `GET /courses`, `POST /interpret`, `POST /sessions`, `GET /sessions/{session_id}/progress`
+- **Criterios de Aceptación:**
+  - **Dado** que escribo `"Matematica discreta"` y existe el curso `"Matemática Discreta"`, **cuando** creo la sesión, **entonces** se guarda con el nombre del profesor.
+  - **Dado** que escribo un texto que no es una materia (ej. `"dd"`), **cuando** llamo a `POST /interpret`, **entonces** recibo `recognized = false` y la interfaz no me deja continuar hasta corregirlo.
+  - **Dado** que estudié hoy, **cuando** consulto `GET /sessions/{session_id}/progress`, **entonces** recibo mi racha de días, la actividad de la semana, mis notas en el tiempo, mi promedio y los temas practicados.

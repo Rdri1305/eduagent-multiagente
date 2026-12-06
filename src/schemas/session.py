@@ -54,3 +54,39 @@ class SessionHistory(BaseModel):
 
     messages: list[ChatMessage]
     exercises: list[ExercisePublicSchema]
+
+
+class ScorePoint(BaseModel):
+    score: float
+    topic: str
+    date: datetime
+
+
+class TopicProgress(BaseModel):
+    topic: str
+    exercises: int
+    solved: int
+    best_score: Optional[float] = None
+
+
+class DayActivity(BaseModel):
+    date: str  # AAAA-MM-DD (hora de Lima)
+    active: bool
+
+
+class ProgressSummary(BaseModel):
+    """Resumen del avance del estudiante en una materia (vista «Mi avance»)."""
+
+    course: str
+    current_difficulty: Difficulty
+    exercises: int
+    solved: int
+    reviewed: int
+    attempts: int
+    questions: int  # Preguntas hechas al tutor
+    average_score: Optional[float] = None
+    best_score: Optional[float] = None
+    streak_days: int
+    week: list[DayActivity]
+    scores: list[ScorePoint]
+    topics: list[TopicProgress]

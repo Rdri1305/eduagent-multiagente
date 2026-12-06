@@ -2,7 +2,6 @@
 
 import asyncio
 import time
-import unicodedata
 import uuid
 from uuid import UUID
 
@@ -14,8 +13,9 @@ from sqlalchemy.orm import Session
 from src.agents.generador import AGENT_NAME, generate_exercise
 from src.agents.guards import input_guard
 from src.api.deps import get_llm_provider
+from src.db.cursos import clave, nombre_canonico
 from src.db.database import get_db
-from src.db.models import Ejercicio, Estudiante, SesionAprendizaje
+from src.db.models import Docente, Ejercicio, Estudiante, SesionAprendizaje
 from src.db.traces import log_llm_result, log_trace
 from src.providers.base import LLMProvider, LLMUpstreamError
 from src.schemas import (
@@ -54,10 +54,8 @@ def _upstream_trace_status(exc: LLMUpstreamError) -> TraceStatus:
     return "ERROR_429"
 
 
-def _same_course(texto: str) -> str:
-    """Clave para comparar materias sin mayúsculas ni tildes ("historia del peru" = "Historia del Perú")."""
-    sin_tildes = unicodedata.normalize("NFKD", texto.strip().casefold())
-    return " ".join("".join(c for c in sin_tildes if not unicodedata.combining(c)).split())
+# Clave para comparar materias sin mayúsculas ni tildes ("historia del peru" = "Historia del Perú")
+_same_course = clave
 
 
 def _session_to_response(sesion: SesionAprendizaje, resumed: bool = False) -> SessionResponse:
@@ -86,6 +84,7 @@ def to_public_schema(ejercicio: Ejercicio) -> ExercisePublicSchema:
         status=ejercicio.estado,
         hints_given=ejercicio.hints_given,
         attempts_count=ejercicio.attempts_count,
+        teacher_note=ejercicio.nota_docente,
     )
 
 
@@ -118,6 +117,13 @@ def create_session(
     Si el estudiante ya estudió esa materia, retoma esa sesión con todo su avance.
     """
     email = str(payload.student_email).lower()
+    curso_elegido = nombre_canonico(db, payload.course)
+    if db.scalar(select(Docente).where(Docente.correo_institucional == email)):
+        return _error(
+            409,
+            "EMAIL_IS_TEACHER",
+            "Ese correo pertenece a un docente. Entra con la opción «Soy docente».",
+        )
     estudiante = db.scalar(
         select(Estudiante).where(Estudiante.correo_institucional == email)
     )
@@ -130,14 +136,14 @@ def create_session(
         db.add(estudiante)
         db.flush()
     else:
-        curso = _same_course(payload.course)
+        curso = _same_course(curso_elegido)
         anteriores = [s for s in estudiante.sesiones if _same_course(s.curso) == curso]
         if anteriores:
             return _session_to_response(max(anteriores, key=lambda s: s.fecha_inicio), resumed=True)
 
     sesion = SesionAprendizaje(
         estudiante_id=estudiante.id,
-        curso=payload.course.strip(),
+        curso=curso_elegido,
         dificultad_actual=payload.initial_difficulty,
     )
     db.add(sesion)

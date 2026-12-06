@@ -3,7 +3,7 @@
 **Proyecto:** EduAgent: Sistema Multiagente de Apoyo Académico Adaptativo  
 **Grupo:** 5 | **Tema:** 1 (Agente de Apoyo Académico)  
 **Curso:** Arquitectura y Evolución de Software — 2026-25  
-**Curso Piloto:** Estructuras de Datos  
+**Alcance:** Cualquier materia (los cursos los registran los docentes)  
 
 > Este directorio es la **Única Fuente de Verdad (SSOT)** para el desarrollo de EduAgent. Todo código, contrato Pydantic, endpoint FastAPI, grafo LangGraph y prueba automatizada debe implementarse contra estos documentos. Si el código y la especificación divergen, se actualiza primero la especificación.
 
