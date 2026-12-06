@@ -1,138 +1,228 @@
-import { checkHealth, selectProvider } from "./apiClient.js";
-import { setState, subscribe } from "./state.js";
-import { initSessionPanel } from "./components/sessionPanel.js";
-import { initWorkspacePanel } from "./components/workspacePanel.js";
-import { initFeedbackPanel } from "./components/feedbackPanel.js";
-import { initTeacherPanel } from "./components/teacherPanel.js";
+import { createSession } from "./apiClient.js";
+import { icono } from "./iconos.js";
+import { escapeHtml, setState, subscribe } from "./state.js";
+import { initDocente } from "./vistas/docente.js";
+import { initEstudiar } from "./vistas/estudiar.js";
+import { initPracticar } from "./vistas/practicar.js";
 
-function showToast(type, message) {
-  const toast = document.getElementById("global-toast");
-  if (!toast) return;
-  toast.className = `toast toast-${type}`;
-  toast.textContent = message;
+const MATERIAS = [
+  "Matemática", "Física", "Química", "Biología", "Historia", "Comunicación",
+  "Inglés", "Economía", "Programación", "Estructuras de Datos",
+];
+const CLAVE = "eduagent.sesion";
+const CLAVE_EJERCICIO = "eduagent.ejercicio";
+const app = document.getElementById("app");
+
+// ---------- Avisos ----------
+export function avisar(tipo, mensaje) {
+  const caja = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = `toast ${tipo === "error" ? "error" : tipo === "success" ? "exito" : ""}`;
+  el.textContent = mensaje;
+  caja.append(el);
+  setTimeout(() => el.remove(), tipo === "error" ? 7000 : 4000);
 }
-
-function handleApiError(err) {
-  if (err?.isNotImplemented) {
-    showToast("warning", err.message);
-    return;
-  }
-  showToast("error", err?.message || "Ocurrió un error inesperado.");
-}
-
-function setupTabs() {
-  const buttons = document.querySelectorAll(".tab-btn");
-  const views = {
-    student: document.getElementById("view-student"),
-    teacher: document.getElementById("view-teacher"),
-  };
-
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      buttons.forEach((b) => b.classList.toggle("active", b === btn));
-      Object.entries(views).forEach(([key, el]) => {
-        if (el) el.classList.toggle("active", key === target);
-      });
-      setState({ activeTab: target });
-    });
-  });
-}
-
-function renderHealthUI(data) {
-  const pill = document.getElementById("health-pill");
-  const text = document.getElementById("health-text");
-  const selector = document.getElementById("provider-selector");
-
-  const providers = data?.providers || {};
-  const gem = providers.gemini || {};
-  const grq = providers.groq || {};
-
-  const parts = [];
-  if (gem.configured) {
-    parts.push(`Gemini: ${gem.rate_limits_429 ? `${gem.rate_limits_429}×429` : `${gem.requests_ok || 0} ok`}`);
-  } else {
-    parts.push("Gemini: sin clave");
-  }
-
-  if (grq.configured) {
-    if (grq.remaining_requests != null && grq.limit_requests != null) {
-      parts.push(`Groq: ${grq.remaining_requests}/${grq.limit_requests} req`);
-    } else {
-      parts.push(`Groq: ${grq.requests_ok || 0} ok`);
+const ctx = {
+  onNotify: (tipo, mensaje) => avisar(tipo, mensaje),
+  onError: (err) => {
+    if (err?.errorCode === "SESSION_NOT_FOUND") {
+      // La sesión guardada en el navegador ya no existe en el servidor (por ejemplo, se borró la base)
+      guardarSesion(null);
+      avisar("error", "Tu sesión anterior ya no existe. Empieza una nueva.");
+      bienvenida();
+      return;
     }
-  } else {
-    parts.push("Groq: sin clave");
-  }
+    avisar("error", err?.message || "Algo salió mal. Vuelve a intentar.");
+  },
+  ir: (vista) => mostrar(vista),
+};
 
-  if (pill && text) {
-    pill.className = "health-pill health-ok";
-    text.textContent = `API OK · ${parts.join(" | ")}`;
-    pill.title = `Proveedor activo: ${data.selected_provider || "auto"}\nGemini (${gem.primary_model || data.primary_model})\nGroq (${grq.primary_model || "N/A"})`;
-  }
-
-  if (selector) {
-    selector.value = data.selected_provider || "auto";
-    const optGem = selector.querySelector('option[value="gemini"]');
-    const optGroq = selector.querySelector('option[value="groq"]');
-    if (optGem) optGem.disabled = !gem.configured;
-    if (optGroq) optGroq.disabled = !grq.configured;
-  }
-}
-
-async function loadHealth() {
-  const pill = document.getElementById("health-pill");
-  const text = document.getElementById("health-text");
+// ---------- Sesión guardada en este navegador ----------
+function leerSesion() {
   try {
-    const data = await checkHealth();
-    renderHealthUI(data);
-  } catch (err) {
-    if (pill && text) {
-      pill.className = "health-pill health-error";
-      text.textContent = "API sin conexión";
+    return JSON.parse(localStorage.getItem(CLAVE));
+  } catch {
+    return null;
+  }
+}
+function guardarSesion(sesion) {
+  try {
+    if (sesion) localStorage.setItem(CLAVE, JSON.stringify(sesion));
+    else {
+      localStorage.removeItem(CLAVE);
+      localStorage.removeItem(CLAVE_EJERCICIO);
     }
-    handleApiError(err);
+  } catch {
+    // Sin almacenamiento: la sesión dura hasta recargar
   }
 }
 
-function setupProviderSelector() {
-  const selector = document.getElementById("provider-selector");
-  if (!selector) return;
-  selector.addEventListener("change", async () => {
+// El ejercicio en curso también sobrevive a una recarga de la página.
+function leerEjercicio(sesionId) {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_EJERCICIO));
+    return guardado?.activeExercise?.session_id === sesionId ? guardado : null;
+  } catch {
+    return null;
+  }
+}
+subscribe((s, prev) => {
+  if (s.activeExercise === prev.activeExercise && s.lastAttempt === prev.lastAttempt && s.lastHint === prev.lastHint) return;
+  try {
+    const { activeExercise, lastAttempt, lastHint } = s;
+    if (activeExercise) localStorage.setItem(CLAVE_EJERCICIO, JSON.stringify({ activeExercise, lastAttempt, lastHint }));
+  } catch {
+    // Sin almacenamiento: no pasa nada
+  }
+});
+
+// ---------- Bienvenida ----------
+function bienvenida() {
+  let nivel = "basico";
+  app.innerHTML = `
+    <main class="bienvenida">
+      <form class="hoja" id="form-inicio" novalidate>
+        <div>
+          <div class="marca">EduAgent</div>
+          <h1>¿Qué vas a estudiar hoy?</h1>
+        </div>
+        <p class="intro">Te explico los temas, te pongo ejercicios y te doy pistas hasta que lo entiendas.</p>
+        <div class="dos-campos">
+          <div class="campo">
+            <label for="nombre">Tu nombre</label>
+            <input id="nombre" type="text" autocomplete="given-name" required minlength="2" maxlength="120" />
+          </div>
+          <div class="campo">
+            <label for="correo">Tu correo</label>
+            <input id="correo" type="email" autocomplete="email" required />
+          </div>
+        </div>
+        <div class="campo">
+          <label for="materia">Materia o curso</label>
+          <input id="materia" type="text" required minlength="2" maxlength="80" placeholder="Por ejemplo: Química, Historia del Perú, Cálculo" />
+          <div class="opciones" id="materias">
+            ${MATERIAS.map((m) => `<button type="button" class="opcion" data-materia="${m}">${m}</button>`).join("")}
+          </div>
+        </div>
+        <div class="campo">
+          <label id="nivel-etiqueta">Nivel</label>
+          <div class="opciones" role="group" aria-labelledby="nivel-etiqueta" id="niveles">
+            <button type="button" class="opcion" data-nivel="basico" aria-pressed="true">Básico</button>
+            <button type="button" class="opcion" data-nivel="intermedio" aria-pressed="false">Intermedio</button>
+            <button type="button" class="opcion" data-nivel="avanzado" aria-pressed="false">Avanzado</button>
+          </div>
+        </div>
+        <button class="btn btn-tinta" type="submit">Empezar</button>
+      </form>
+    </main>`;
+
+  const form = app.querySelector("#form-inicio");
+  const materia = form.querySelector("#materia");
+  form.querySelector("#materias").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-materia]");
+    if (b) materia.value = b.dataset.materia;
+  });
+  form.querySelector("#niveles").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nivel]");
+    if (!b) return;
+    nivel = b.dataset.nivel;
+    form.querySelectorAll("[data-nivel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = form.querySelector("#nombre");
+    const correo = form.querySelector("#correo");
+    for (const campo of [nombre, correo, materia]) {
+      if (!campo.checkValidity()) {
+        campo.reportValidity();
+        return;
+      }
+    }
+    const boton = form.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    boton.textContent = "Preparando tu cuaderno...";
     try {
-      const data = await selectProvider(selector.value);
-      renderHealthUI(data);
-      showToast("info", `Proveedor IA cambiado a: ${selector.value.toUpperCase()}`);
+      const sesion = await createSession({
+        student_name: nombre.value.trim(),
+        student_email: correo.value.trim(),
+        course: materia.value.trim(),
+        initial_difficulty: nivel,
+      });
+      sesion.student_name = nombre.value.trim();
+      guardarSesion(sesion);
+      iniciarApp(sesion);
     } catch (err) {
-      handleApiError(err);
-      loadHealth();
+      ctx.onError(err);
+      boton.disabled = false;
+      boton.textContent = "Empezar";
     }
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  setupTabs();
-  setupProviderSelector();
-
-  const callbacks = {
-    onNotify: showToast,
-    onError: handleApiError,
-  };
-
-  initSessionPanel(document.getElementById("session-panel"), callbacks);
-  initWorkspacePanel(document.getElementById("workspace-panel"), callbacks);
-  initFeedbackPanel(document.getElementById("feedback-panel"));
-  initTeacherPanel(document.getElementById("teacher-panel"), callbacks);
-
-  subscribe((state, prevState) => {
-    if (
-      state.activeExercise !== prevState?.activeExercise ||
-      state.lastAttempt !== prevState?.lastAttempt ||
-      state.lastHint !== prevState?.lastHint
-    ) {
-      loadHealth();
-    }
+// ---------- Aplicación ----------
+const vistas = {};
+function mostrar(nombre) {
+  setState({ view: nombre });
+  for (const [clave, vista] of Object.entries(vistas)) vista.el.hidden = clave !== nombre;
+  app.querySelectorAll(".nav button").forEach((b) => {
+    if (b.dataset.vista === nombre) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
+  vistas[nombre].mostrar?.();
+}
 
-  loadHealth();
-});
+function iniciarApp(sesion) {
+  const ejercicio = leerEjercicio(sesion.session_id);
+  setState({
+    session: sesion,
+    activeExercise: ejercicio?.activeExercise || null,
+    lastAttempt: ejercicio?.lastAttempt || null,
+    lastHint: ejercicio?.lastHint || null,
+  });
+  app.innerHTML = `
+    <div class="app">
+      <aside class="riel">
+        <div class="marca">EduAgent</div>
+        <div class="estudiante">
+          <strong>${escapeHtml(sesion.student_name || "Estudiante")}</strong>
+          <span>${escapeHtml(sesion.course)}</span>
+        </div>
+        <nav class="nav" aria-label="Secciones">
+          <button type="button" data-vista="estudiar">${icono.estudiar}<span>Estudiar</span></button>
+          <button type="button" data-vista="practicar">${icono.practicar}<span>Practicar</span></button>
+          <button type="button" data-vista="docente">${icono.docente}<span>Docente</span></button>
+        </nav>
+        <div class="pie">
+          <button type="button" class="btn btn-texto" id="salir">${icono.salir}Cambiar de materia</button>
+        </div>
+      </aside>
+      <main class="contenido">
+        <section id="vista-estudiar"></section>
+        <section id="vista-practicar" hidden></section>
+        <section id="vista-docente" hidden></section>
+      </main>
+    </div>`;
+
+  vistas.estudiar = { el: app.querySelector("#vista-estudiar") };
+  vistas.practicar = { el: app.querySelector("#vista-practicar") };
+  vistas.docente = { el: app.querySelector("#vista-docente") };
+  Object.assign(vistas.estudiar, initEstudiar(vistas.estudiar.el, ctx));
+  Object.assign(vistas.practicar, initPracticar(vistas.practicar.el, ctx));
+  Object.assign(vistas.docente, initDocente(vistas.docente.el, ctx));
+
+  app.querySelector(".nav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vista]");
+    if (b) mostrar(b.dataset.vista);
+  });
+  app.querySelector("#salir").addEventListener("click", () => {
+    guardarSesion(null);
+    setState({ session: null });
+    bienvenida();
+  });
+  mostrar("estudiar");
+}
+
+const guardada = leerSesion();
+if (guardada?.session_id) iniciarApp(guardada);
+else bienvenida();
+

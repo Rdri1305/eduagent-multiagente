@@ -1,0 +1,221 @@
+import { createExercise, requestHint, submitAttempt } from "../apiClient.js";
+import { icono } from "../iconos.js";
+import { formatMarkdown } from "../markdown.js";
+import { escapeHtml, getState, setState, subscribe } from "../state.js";
+
+const ESTADOS = {
+  ACTIVE: ["En curso", ""],
+  SOLVED: ["Resuelto", "resuelto"],
+  ESCALATED: ["Con tu profesor", "profesor"],
+  REVIEWED_BY_TEACHER: ["Revisado por tu profesor", "resuelto"],
+};
+const NIVELES = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado" };
+const NIVEL_PISTA = { 1: "Pista 1: el concepto", 2: "Pista 2: dónde está el error", 3: "Pista 3: cómo plantearlo" };
+
+// La nota se muestra sobre 20, como en el colegio y la universidad.
+function nota(score, aprobada) {
+  const vigesimal = Math.round(score / 5);
+  return `<div class="nota ${aprobada ? "aprobada" : "desaprobada"}" role="img" aria-label="Nota ${vigesimal} de 20">
+    <svg viewBox="0 0 112 112" aria-hidden="true">
+      <path d="M58 8c27 1 47 22 46 48-1 27-23 48-50 47C28 102 8 81 9 55 10 30 30 9 56 9c5 0 9 1 12 3"
+        fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <div><span class="valor">${vigesimal}</span><small>de 20</small></div>
+  </div>`;
+}
+
+function criterio(nombre, valor, max) {
+  const pct = Math.max(0, Math.min(100, (valor / max) * 100));
+  return `<div class="criterio"><span>${nombre}</span><div class="barra"><span style="width:${pct.toFixed(0)}%"></span></div><b>${valor}/${max}</b></div>`;
+}
+
+export function initPracticar(el, { onNotify, onError }) {
+  let nivel = "";
+  let borrador = "";
+  let idActual = null;
+  let ocupado = "";
+
+  el.innerHTML = `
+    <header class="encabezado">
+      <h1>Practicar</h1>
+      <p>Pide un ejercicio del tema que quieras. Tienes 3 intentos y 3 pistas; si no sale, tu profesor lo revisa contigo.</p>
+    </header>
+    <div class="practica">
+      <form class="hoja panel-nuevo" id="form-nuevo">
+        <h2>Nuevo ejercicio</h2>
+        <div class="campo">
+          <label for="tema">Tema</label>
+          <input id="tema" type="text" required minlength="2" maxlength="100" placeholder="Por ejemplo: ecuaciones de segundo grado" />
+        </div>
+        <div class="campo">
+          <label id="dif-etiqueta">Dificultad</label>
+          <div class="opciones" role="group" aria-labelledby="dif-etiqueta" id="dificultad">
+            <button type="button" class="opcion" data-nivel="" aria-pressed="true">Según mi avance</button>
+            <button type="button" class="opcion" data-nivel="basico" aria-pressed="false">Básico</button>
+            <button type="button" class="opcion" data-nivel="intermedio" aria-pressed="false">Intermedio</button>
+            <button type="button" class="opcion" data-nivel="avanzado" aria-pressed="false">Avanzado</button>
+          </div>
+        </div>
+        <button class="btn btn-tinta" type="submit" id="btn-crear">Crear ejercicio</button>
+      </form>
+      <div id="area"></div>
+    </div>`;
+
+  const $ = (s) => el.querySelector(s);
+
+  function pintar() {
+    const { activeExercise: ej, lastAttempt: intento, lastHint: pista } = getState();
+    const area = $("#area");
+    if (!ej) {
+      area.innerHTML = `<div class="hoja vacio">
+        <h2>Todavía no hay ejercicio</h2>
+        <p>Escribe un tema a la izquierda, o pídeselo a tu tutor en Estudiar.</p>
+      </div>`;
+      return;
+    }
+    if (ej.exercise_id !== idActual) {
+      idActual = ej.exercise_id;
+      borrador = "";
+    }
+    const [estado, claseEstado] = ESTADOS[ej.status] || [ej.status, ""];
+    const activo = ej.status === "ACTIVE";
+    const ev = intento?.evaluation;
+    const ejemplos = (ej.sample_cases || [])
+      .map((c) => `<tr><td><code>${escapeHtml(c.in)}</code></td><td><code>${escapeHtml(c.out)}</code></td></tr>`)
+      .join("");
+
+    area.innerHTML = `<article class="hoja ejercicio">
+      <div class="ejercicio-cabeza">
+        <h2>${escapeHtml(ej.topic)}</h2>
+        <div class="etiquetas">
+          <span class="etiqueta">${NIVELES[ej.difficulty] || ej.difficulty}</span>
+          <span class="etiqueta ${claseEstado}">${estado}</span>
+        </div>
+      </div>
+      <div class="contadores">
+        <span>Intentos <b>${ej.attempts_count} de 3</b></span>
+        <span>Pistas <b>${ej.hints_given} de 3</b></span>
+      </div>
+      <div class="enunciado">${formatMarkdown(ej.statement)}</div>
+      ${ej.constraints?.length ? `<div><h3>Ten en cuenta</h3><ul class="condiciones">${ej.constraints.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul></div>` : ""}
+      ${ejemplos ? `<div><h3>Ejemplos</h3><table><thead><tr><th>Entrada</th><th>Salida esperada</th></tr></thead><tbody>${ejemplos}</tbody></table></div>` : ""}
+      <div class="campo">
+        <label for="respuesta">Tu respuesta</label>
+        <textarea id="respuesta" class="respuesta" maxlength="8000" placeholder="Escribe tu respuesta y cómo llegaste a ella" ${activo ? "" : "disabled"}>${escapeHtml(borrador)}</textarea>
+      </div>
+      <div class="botones">
+        <button type="button" class="btn btn-tinta" id="btn-intento" ${activo && !ocupado ? "" : "disabled"}>${ocupado === "intento" ? "Revisando tu respuesta..." : "Enviar respuesta"}</button>
+        <button type="button" class="btn btn-resaltar" id="btn-pedir-pista" ${activo && !ocupado && ej.hints_given < 3 ? "" : "disabled"}>${icono.pista}${ocupado === "pista" ? "Pensando una pista..." : "Pedir pista"}</button>
+      </div>
+      ${ev || pista || ej.status === "ESCALATED" ? `<div class="correccion">
+        ${ev ? `${nota(ev.score, ev.is_correct)}
+        <div class="veredicto">
+          <h3>${ev.is_correct ? "¡Bien hecho! Ejercicio aprobado" : "Todavía no, pero vas por buen camino"}</h3>
+          <div class="rubrica">
+            ${criterio("Exactitud", ev.rubric.accuracy, 50)}
+            ${criterio("Razonamiento", ev.rubric.reasoning, 30)}
+            ${criterio("Claridad", ev.rubric.clarity, 20)}
+          </div>
+        </div>
+        <div class="diagnostico">
+          <p>${escapeHtml(ev.diagnostics.summary)}</p>
+          ${ev.diagnostics.failed_edge_cases?.length ? `<div><h3>Revisa esto</h3><ul>${ev.diagnostics.failed_edge_cases.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul></div>` : ""}
+        </div>` : ""}
+        ${pista ? `<div class="pista">
+          <span class="nivel">${NIVEL_PISTA[pista.hint_level] || `Pista ${pista.hint_level}`}</span>
+          <p class="pregunta">${escapeHtml(pista.socratic_question)}</p>
+          <p>${escapeHtml(pista.pedagogical_tip)}</p>
+          ${pista.recommended_readings?.length ? `<p><b>Para repasar:</b> ${pista.recommended_readings.map(escapeHtml).join("; ")}</p>` : ""}
+        </div>` : ""}
+        ${ej.status === "ESCALATED" ? `<div class="aviso-profesor" style="grid-column:1/-1">Usaste los 3 intentos. Tu profesor ya puede ver este ejercicio para revisarlo contigo.</div>` : ""}
+      </div>` : ""}
+    </article>`;
+
+    const resp = $("#respuesta");
+    resp?.addEventListener("input", () => (borrador = resp.value));
+    $("#btn-intento")?.addEventListener("click", enviar);
+    $("#btn-pedir-pista")?.addEventListener("click", pedirPista);
+  }
+
+  async function enviar() {
+    const ej = getState().activeExercise;
+    const texto = borrador.trim();
+    if (!texto) {
+      onNotify("warning", "Escribe tu respuesta antes de enviarla.");
+      $("#respuesta")?.focus();
+      return;
+    }
+    ocupado = "intento";
+    pintar();
+    try {
+      const r = await submitAttempt(ej.exercise_id, { source_code: texto });
+      const s = getState().session;
+      setState({
+        session: s ? { ...s, current_difficulty: r.next_recommended_difficulty } : s,
+        activeExercise: {
+          ...ej,
+          attempts_count: r.attempt_number,
+          hints_given: r.feedback ? Math.max(ej.hints_given, r.feedback.hint_level) : ej.hints_given,
+          status: r.exercise_status,
+        },
+        lastAttempt: r,
+        lastHint: r.feedback || null,
+      });
+      if (r.evaluation.is_correct) onNotify("success", `¡Aprobado con ${Math.round(r.evaluation.score / 5)} de 20!`);
+    } catch (err) {
+      onError(err);
+    } finally {
+      ocupado = "";
+      pintar();
+    }
+  }
+
+  async function pedirPista() {
+    const ej = getState().activeExercise;
+    ocupado = "pista";
+    pintar();
+    try {
+      const r = await requestHint(ej.exercise_id);
+      setState({ activeExercise: { ...ej, hints_given: r.hints_given }, lastHint: r.feedback });
+    } catch (err) {
+      onError(err);
+    } finally {
+      ocupado = "";
+      pintar();
+    }
+  }
+
+  $("#dificultad").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nivel]");
+    if (!b) return;
+    nivel = b.dataset.nivel;
+    el.querySelectorAll("[data-nivel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  });
+  $("#form-nuevo").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const tema = $("#tema");
+    if (!tema.checkValidity()) return tema.reportValidity();
+    const boton = $("#btn-crear");
+    boton.disabled = true;
+    boton.textContent = "Preparando tu ejercicio...";
+    try {
+      const payload = { topic: tema.value.trim() };
+      if (nivel) payload.difficulty = nivel;
+      const ej = await createExercise(getState().session.session_id, payload);
+      setState({ activeExercise: ej, lastAttempt: null, lastHint: null });
+    } catch (err) {
+      onError(err);
+    } finally {
+      boton.disabled = false;
+      boton.textContent = "Crear ejercicio";
+    }
+  });
+
+  subscribe((s, prev) => {
+    if (s.activeExercise !== prev.activeExercise || s.lastAttempt !== prev.lastAttempt || s.lastHint !== prev.lastHint) {
+      if (!ocupado) pintar();
+    }
+  });
+  pintar();
+  return {};
+}

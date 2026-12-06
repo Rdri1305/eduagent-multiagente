@@ -4,7 +4,7 @@ const state = {
   lastAttempt: null,
   lastHint: null,
   auditData: null,
-  activeTab: "student",
+  view: "estudiar",
 };
 
 const listeners = new Set();

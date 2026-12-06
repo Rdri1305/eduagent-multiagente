@@ -3,60 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EduAgent — Apoyo Académico Adaptativo</title>
-  <link rel="stylesheet" href="/css/styles.css?v=2" />
+  <title>EduAgent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css?v=5" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-logo">EA</span>
-        <div>
-          <h1>EduAgent</h1>
-          <p class="subtitle">Sistema Multiagente · Curso Piloto: Estructuras de Datos</p>
-        </div>
-      </div>
-
-      <div class="topbar-actions">
-        <div id="health-pill" class="health-pill health-loading" title="Estado y cuota de proveedores IA">
-          <span class="dot"></span>
-          <span id="health-text">Conectando con API...</span>
-        </div>
-
-        <select id="provider-selector" class="provider-select" aria-label="Proveedor IA">
-          <option value="auto">Auto (Gemini → Groq)</option>
-          <option value="gemini">Solo Gemini</option>
-          <option value="groq">Solo Groq</option>
-        </select>
-
-        <nav class="tabs" aria-label="Vistas principales">
-          <button type="button" class="tab-btn active" data-tab="student">Vista Estudiante</button>
-          <button type="button" class="tab-btn" data-tab="teacher">Panel Docente</button>
-        </nav>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <div id="global-toast" class="toast hidden" role="alert"></div>
-
-    <section id="view-student" class="tab-view active">
-      <div class="student-grid">
-        <aside class="col-left">
-          <div id="session-panel"></div>
-        </aside>
-        <div class="col-right">
-          <div id="workspace-panel"></div>
-          <div id="feedback-panel"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="view-teacher" class="tab-view">
-      <div id="teacher-panel"></div>
-    </section>
-  </main>
-
-  <script type="module" src="/app/main.js"></script>
+  <div id="app"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="/app/main.js?v=5"></script>
 </body>
 </html>

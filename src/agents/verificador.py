@@ -35,7 +35,8 @@ REGLAS DE CONSISTENCIA (RN-03):
 - Si is_correct = false, error_category NO puede ser "NONE" y debes describir el error.
 - Si is_correct = true, error_category = "NONE".
 Se objetivo y determinista: la misma respuesta debe recibir siempre el mismo veredicto.
-Escribe todos los textos en español.
+Escribe todos los textos en español, hablandole al estudiante de tu ("calculaste bien la masa molar..."),
+nunca en tercera persona.
 Responde unicamente con el JSON del esquema solicitado."""
 
 

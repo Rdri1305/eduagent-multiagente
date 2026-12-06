@@ -42,7 +42,7 @@ Reglas obligatorias:
 2. NUNCA menciones los critical_cases dentro de statement.
 3. No te salgas de la materia ni del tema solicitados. Usa solo datos y hechos correctos.
 4. Ajusta la complejidad del reto al nivel de dificultad indicado.
-5. Escribe todo en español (salvo ejercicios de idiomas). No uses LaTeX ni tablas: escribe las \
+5. Escribe todo en español con buena ortografía y tildes (salvo ejercicios de idiomas). No uses LaTeX ni tablas: escribe las \
 fórmulas en texto simple, por ejemplo x² + 3x = 0.
 6. Coherencia: los rangos de entrada deben ser idénticos en statement y en constraints, y \
 todos los casos de sample_cases y critical_cases deben cumplirlos.
@@ -65,7 +65,12 @@ def build_user_prompt(data: GeneratorInput) -> str:
         "Si la materia o el tema trata de programación, algoritmos o estructuras de datos, el ejercicio "
         "DEBE pedir escribir una función en Python y traer sample_cases. Si es de otra materia, "
         "debe responderse en 10 líneas como máximo y sin consultar libros: no pidas citas "
-        "textuales ni menciones personajes, fechas u obras de los que no estés seguro."
+        "textuales. Usa solo hechos, fechas y nombres de los que estés seguro. Esta indicación es "
+        "para ti: no la copies en constraints."
+    )
+    lines.append(
+        "Escribe con ortografía correcta y todas las tildes (por ejemplo: relación, monarquía, "
+        "máximo, ecuación, oxígeno)."
     )
     lines.append("Genera el ejercicio ahora.")
     return "\n".join(lines)
