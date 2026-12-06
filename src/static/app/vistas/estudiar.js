@@ -12,9 +12,9 @@ async function leerImagen(archivo) {
 export function initEstudiar(el, { onNotify, onError, ir }) {
   const { session } = getState();
   const sugerencias = [
-    [icono.estudiar, "Explícame lo básico", `Explícame lo más importante de ${session.course}`],
-    [icono.imagen, "Ayúdame con mi tarea", "Tengo una tarea y no sé por dónde empezar"],
-    [icono.practicar, "Quiero practicar", "Ponme un ejercicio para practicar"],
+    `Explícame lo más importante de ${session.course}`,
+    "Tengo una tarea y no sé por dónde empezar",
+    "Ponme un ejercicio para practicar",
   ];
   const primerNombre = (session.student_name || "").trim().split(/\s+/)[0];
   let mensajes = [];
@@ -31,7 +31,9 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     <div class="hoja chat">
       <div class="conversacion" id="conversacion" aria-live="polite"></div>
       <div>
-        <div class="sugerencias" id="sugerencias" hidden></div>
+        <div class="sugerencias" id="sugerencias">
+          ${sugerencias.map((s) => `<button type="button" class="opcion" data-texto="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
+        </div>
         <form class="redactor" id="redactor">
           <div class="adjunto" id="adjunto" hidden></div>
           <label for="mensaje" class="visualmente-oculto" hidden>Tu mensaje</label>
@@ -51,22 +53,9 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
   const entrada = $("#mensaje");
 
   function pintar() {
-    if (!mensajes.length && !ocupado) {
-      $("#conversacion").innerHTML = `
-        <div class="chat-inicio">
-          <span class="chat-inicio-icono">${icono.chat}</span>
-          <h2>Hola${primerNombre ? `, ${escapeHtml(primerNombre)}` : ""}. ¿Qué repasamos hoy?</h2>
-          <p>Escribe tu duda de ${escapeHtml(session.course)}, sube una foto de tu tarea o elige una opción.</p>
-          <div class="chat-inicio-opciones">
-            ${sugerencias.map(([ic, titulo, texto], i) => `<button type="button" class="sugerencia" data-texto="${escapeHtml(texto)}" style="--i:${i}">${ic}<b>${titulo}</b><span>${escapeHtml(texto)}</span></button>`).join("")}
-          </div>
-        </div>`;
-      pintadas = 0;
-      $("#btn-enviar").disabled = false;
-      $("#btn-respuesta").disabled = false;
-      return;
-    }
-    const lista = mensajes;
+    const lista = mensajes.length
+      ? mensajes
+      : [{ rol: "tutor", texto: `Hola${primerNombre ? `, ${primerNombre}` : ""}. ¿Qué tema de ${session.course} quieres repasar hoy? Puedes escribir tu duda o subir una foto de tu tarea.` }];
     $("#conversacion").innerHTML =
       lista
         .map(
@@ -79,6 +68,7 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
         ? `<div class="burbuja tutor pensando" aria-label="El tutor está escribiendo"><span></span><span></span><span></span></div>`
         : "");
     pintadas = lista.length;
+    $("#sugerencias").hidden = mensajes.length > 0;
     const conv = $("#conversacion");
     conv.scrollTop = conv.scrollHeight;
     $("#btn-enviar").disabled = ocupado;
@@ -176,14 +166,16 @@ export function initEstudiar(el, { onNotify, onError, ir }) {
     if (pantalla.isActive()) return pantalla.stop();
     try {
       await pantalla.start(window);
-      onNotify("success", "Listo: veré tu pantalla cada vez que me escribas.");
+      onNotify("success", "Compartiendo pantalla. La veré cada vez que me escribas.");
     } catch (err) {
       if (err?.name !== "NotAllowedError") onNotify("error", "Este navegador no permite compartir la pantalla.");
     }
   });
-  $("#conversacion").addEventListener("click", (e) => {
+  $("#sugerencias").addEventListener("click", (e) => {
     const s = e.target.closest("[data-texto]");
-    if (s) return enviar(s.dataset.texto, false);
+    if (s) enviar(s.dataset.texto, false);
+  });
+  $("#conversacion").addEventListener("click", (e) => {
     if (e.target.closest("[data-ir-ejercicio]")) ir("practicar");
   });
 

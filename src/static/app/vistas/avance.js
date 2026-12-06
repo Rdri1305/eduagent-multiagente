@@ -7,21 +7,6 @@ const NIVEL = { basico: "Recién empiezo", intermedio: "Lo voy entendiendo", ava
 const APRUEBA = 11; // De 20
 
 const a20 = (puntaje) => Math.round(puntaje / 5);
-const reducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function contar(el, hasta) {
-  if (reducido() || !hasta) {
-    el.textContent = hasta;
-    return;
-  }
-  const inicio = performance.now();
-  const paso = (t) => {
-    const p = Math.min(1, (t - inicio) / 800);
-    el.textContent = Math.round(hasta * (1 - Math.pow(1 - p, 3)));
-    if (p < 1) requestAnimationFrame(paso);
-  };
-  requestAnimationFrame(paso);
-}
 
 // Gráfico de notas (de 0 a 20) en el tiempo, con la línea de aprobado
 function grafico(puntos) {
@@ -86,7 +71,7 @@ export function initAvance(el, { onError, ir }) {
       </div>` : ""}
       <div class="avance-grid${primera ? " entra" : ""}">
         <div class="hoja tarjeta-racha">
-          <div class="racha-cifra"><span class="fuego" aria-hidden="true">🔥</span><b data-contar="${p.streak_days}">0</b></div>
+          <div class="racha-cifra"><b data-contar="${p.streak_days}">0</b></div>
           <p>${p.streak_days === 1 ? "día seguido estudiando" : "días seguidos estudiando"}</p>
           <ol class="semana" aria-label="Días que estudiaste esta semana">
             ${p.week
@@ -97,7 +82,7 @@ export function initAvance(el, { onError, ir }) {
               })
               .join("")}
           </ol>
-          <small>${p.week[p.week.length - 1].active ? "Hoy ya estudiaste. ¡Sigue así!" : p.streak_days ? "Estudia hoy para no perder tu racha." : "Estudia hoy para empezar una racha."}</small>
+          <small>${p.week[p.week.length - 1].active ? "Hoy ya estudiaste." : p.streak_days ? "Estudia hoy para no perder tu racha." : "Estudia hoy para empezar una racha."}</small>
         </div>
 
         <div class="hoja tarjeta-promedio">
@@ -147,7 +132,7 @@ export function initAvance(el, { onError, ir }) {
         </div>
       </div>`;
 
-    el.querySelectorAll("[data-contar]").forEach((b) => (primera ? contar(b, Number(b.dataset.contar)) : (b.textContent = b.dataset.contar)));
+    el.querySelectorAll("[data-contar]").forEach((b) => (b.textContent = b.dataset.contar));
     if (!primera) el.querySelector(".grafico")?.classList.add("quieto");
   }
 

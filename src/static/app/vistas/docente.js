@@ -53,7 +53,9 @@ function haceCuanto(fecha) {
 function contar(el, hasta, formato = (n) => String(Math.round(n))) {
   const desde = Number(el.dataset.valor || 0);
   el.dataset.valor = hasta;
-  if (desde === hasta || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  // Solo se anima cuando el número cambia mientras el docente mira, no al cargar
+  if (!el.dataset.listo || desde === hasta || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.dataset.listo = "1";
     el.textContent = formato(hasta);
     return;
   }
@@ -111,7 +113,7 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar,
     <section class="seccion-docente" data-seccion="actividad" hidden>
       <div class="seccion-titulo">
         <h2>Qué hizo la IA</h2>
-        <p>EduAgent no es una sola IA: un orquestador reparte el trabajo entre agentes. Cada vez que uno trabaja queda anotado aquí, con el modelo que usó y cuánto tardó.</p>
+        <p>EduAgent no es una sola IA. Un orquestador reparte el trabajo entre varios agentes. Cada vez que uno trabaja queda anotado aquí, con el modelo que usó y cuánto tardó.</p>
       </div>
       <div class="filtros" role="group" aria-label="Filtrar actividad" id="filtros">
         ${FILTROS.map(([v, t]) => `<button type="button" class="opcion" data-filtro="${v}" aria-pressed="${v === "todo"}">${t}</button>`).join("")}
@@ -381,7 +383,7 @@ export function initPanelDocente(el, { onNotify, onError }, docente, { alContar,
         teacher_note: comentario.value.trim(),
       });
       tarjeta.classList.add("resuelto-salir");
-      onNotify("success", "Listo: el ejercicio quedó revisado con tu comentario.");
+      onNotify("success", "Ejercicio marcado como revisado. El alumno ya puede ver tu comentario.");
       setTimeout(() => {
         tarjeta.remove();
         datos = null;

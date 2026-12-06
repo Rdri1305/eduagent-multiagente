@@ -94,7 +94,7 @@ async function entrar({ nombre, correo, materia, nivel = "basico", corregida = f
   guardarSesion(sesion);
   iniciarApp(sesion);
   if (sesion.resumed) avisar("success", `Seguimos con ${sesion.course} donde lo dejaste.`);
-  else if (corregida) avisar("info", `Entendí: ${sesion.course}`);
+  else if (corregida) avisar("info", `Curso: ${sesion.course}`);
 }
 
 // El ejercicio en curso también sobrevive a una recarga de la página.
@@ -135,17 +135,17 @@ function portada() {
     <section class="portada" aria-label="Qué es EduAgent">
       <div class="marca">EduAgent</div>
       <h2 class="portada-titulo">Aprende a resolverlo tú.</h2>
-      <p class="portada-texto">Un tutor para cualquier curso que te explica, te pone ejercicios y te corrige. No te da la respuesta de frente: te guía hasta que llegues.</p>
+      <p class="portada-texto">Un tutor para cualquier curso que te explica, te pone ejercicios y te corrige. En vez de darte la respuesta, te ayuda a llegar a ella.</p>
       <div class="demo" aria-hidden="true">
-        <div class="demo-burbuja alumno">No sé cómo plantear la restricción de horas 😩</div>
+        <div class="demo-burbuja alumno">No sé cómo plantear la restricción de horas</div>
         <div class="demo-burbuja tutor">¿Cuántas horas usa cada producto? Empieza por ahí.</div>
         <div class="demo-burbuja alumno">2x + 3y ≤ 100</div>
-        <div class="demo-nota"><b>18</b><span>/20</span><small>¡Bien planteado!</small></div>
+        <div class="demo-nota"><b>18</b><span>/20</span><small>Bien planteado</small></div>
       </div>
       <ul class="portada-lista">
-        <li>${icono.estudiar}<span><b>Explicaciones a tu ritmo</b> en el chat, con imágenes o tu pantalla.</span></li>
-        <li>${icono.imagen}<span><b>Corrección al instante</b>, también de una foto de tu hoja.</span></li>
-        <li>${icono.docente}<span><b>Tu profesor te ayuda</b> si te trabas tres veces.</span></li>
+        <li>Pregúntale con texto, una foto o compartiendo tu pantalla.</li>
+        <li>Resuelve ejercicios en tu cuaderno y envía la foto para que te corrija.</li>
+        <li>Si te trabas tres veces, tu profesor lo ve y te ayuda.</li>
       </ul>
     </section>`;
 }
@@ -167,7 +167,7 @@ async function bienvenida(rol = "estudiante") {
         <form id="form-inicio" class="formulario" novalidate ${rol === "estudiante" ? "" : "hidden"}>
           <div>
             <h1>${cuenta?.student_name ? `Hola de nuevo, ${escapeHtml(cuenta.student_name.split(" ")[0])}` : "¿Qué vas a estudiar hoy?"}</h1>
-            <p class="intro">${cuenta?.student_name ? "Elige tu curso y sigue donde te quedaste." : "Regístrate con tu correo: tu avance queda guardado para la próxima vez."}</p>
+            <p class="intro">${cuenta?.student_name ? "Elige tu curso y sigue donde te quedaste." : "Entra con tu correo y tu avance se guarda para la próxima vez."}</p>
           </div>
           <div class="dos-campos">
             <div class="campo">

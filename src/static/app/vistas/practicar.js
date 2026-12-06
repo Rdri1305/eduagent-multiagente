@@ -174,7 +174,7 @@ export function initPracticar(el, { onNotify, onError }) {
       ${ev || pista || ej.status === "ESCALATED" ? `<div class="correccion${ev && notaAnimada !== intento ? " animar" : ""}">
         ${ev ? `${nota(ev.score, ev.is_correct, notaAnimada !== intento)}
         <div class="veredicto">
-          <h3>${ev.is_correct ? "¡Bien hecho! Ejercicio aprobado" : "Todavía no, pero vas por buen camino"}</h3>
+          <h3>${ev.is_correct ? "Ejercicio aprobado" : "Todavía no, pero vas por buen camino"}</h3>
           <div class="rubrica">
             ${criterio("Exactitud", ev.rubric.accuracy, 50)}
             ${criterio("Razonamiento", ev.rubric.reasoning, 30)}
@@ -255,7 +255,7 @@ export function initPracticar(el, { onNotify, onError }) {
         lastAttempt: r,
         lastHint: r.feedback || null,
       });
-      if (r.evaluation.is_correct) onNotify("success", `¡Aprobado con ${Math.round(r.evaluation.score / 5)} de 20!`);
+      if (r.evaluation.is_correct) onNotify("success", `Aprobado con ${Math.round(r.evaluation.score / 5)} de 20.`);
     } catch (err) {
       onError(err);
     } finally {

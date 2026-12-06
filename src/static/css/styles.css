@@ -17,9 +17,9 @@
   --verde-suave: #e3f5ec;
   --radio-hoja: 14px;
   --radio-control: 10px;
-  --sombra-hoja: 0 1px 0 #d9e0ec, 0 10px 30px -18px rgba(29, 36, 51, 0.28);
-  --titulo: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --texto: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --sombra-hoja: 0 1px 2px rgba(29, 36, 51, 0.05);
+  --titulo: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --texto: "Rubik", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Code", Consolas, monospace;
   --tinta-texto: #1f3fae;
   --sobre-resaltador: #1d2433;
@@ -48,7 +48,7 @@
   --verde: #45d196;
   --verde-suave: #15322a;
   --fondo-aviso: #2b3348;
-  --sombra-hoja: 0 1px 0 #232a3b, 0 12px 30px -18px rgba(0, 0, 0, 0.7);
+  --sombra-hoja: 0 1px 2px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
 
@@ -70,8 +70,8 @@ body {
 }
 
 h1, h2, h3 { font-family: var(--titulo); line-height: 1.15; color: var(--grafito); }
-h1 { font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; }
-h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.75rem, 1.35rem + 1.3vw, 2.3rem); font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; font-weight: 600; }
 h3 { font-size: 1.05rem; font-weight: 700; }
 p { max-width: 68ch; }
 a { color: var(--tinta-texto); }
@@ -141,7 +141,7 @@ textarea.respuesta { min-height: 170px; font-family: var(--texto); }
   align-items: center; padding: 4.5rem clamp(1rem, 4vw, 2.5rem) 2.5rem;
 }
 .bienvenida .hoja.entrada { width: 100%; max-width: 540px; justify-self: end; padding: clamp(1.5rem, 4vw, 2.4rem); display: grid; gap: 1.4rem; }
-.marca { font: 800 1.35rem/1 var(--titulo); color: var(--tinta-texto); letter-spacing: -0.02em; }
+.marca { font: 600 1.35rem/1 var(--titulo); color: var(--tinta-texto); letter-spacing: -0.02em; }
 .bienvenida h1 { margin-top: 0.4rem; }
 .bienvenida .intro { color: var(--lapiz); }
 .dos-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -244,7 +244,7 @@ th { font-weight: 600; color: var(--lapiz); }
 .correccion { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: center; padding-top: 1.3rem; border-top: 1.5px dashed var(--linea); }
 .nota { width: 112px; height: 112px; position: relative; display: grid; place-items: center; }
 .nota svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nota .valor { font: 800 2.6rem/1 var(--titulo); }
+.nota .valor { font: 600 2.6rem/1 var(--titulo); }
 .nota small { display: block; font: 600 0.8rem/1 var(--texto); text-align: center; margin-top: 0.15rem; }
 .nota.aprobada { color: var(--verde); }
 .nota.desaprobada { color: var(--rojo); }
@@ -284,7 +284,7 @@ th { font-weight: 600; color: var(--lapiz); }
 .cifras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 1.2rem 0.5rem; }
 .cifra { padding: 0 1rem; border-right: 1.5px solid var(--linea); display: grid; gap: 0.2rem; }
 .cifra:last-child { border-right: none; }
-.cifra b { font: 800 1.9rem/1.1 var(--titulo); }
+.cifra b { font: 600 1.9rem/1.1 var(--titulo); }
 .cifra span { color: var(--lapiz); font-size: 0.88rem; }
 .seccion { padding: 1.4rem; display: grid; gap: 1rem; }
 .seccion-cabeza { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
@@ -419,7 +419,7 @@ th { font-weight: 600; color: var(--lapiz); }
   flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%;
   display: grid; place-items: center;
   background: var(--tinta-suave); color: var(--tinta-texto);
-  font: 800 1.05rem/1 var(--titulo);
+  font: 600 1.05rem/1 var(--titulo);
 }
 
 /* ================= Entrada ================= */
@@ -456,7 +456,7 @@ th { font-weight: 600; color: var(--lapiz); }
 .tarjeta-cifra:nth-child(3) { animation-delay: 120ms; }
 .tarjeta-cifra:nth-child(4) { animation-delay: 180ms; }
 .tarjeta-cifra svg { width: 22px; height: 22px; color: var(--tinta-texto); margin-bottom: 0.35rem; }
-.tarjeta-cifra b { font: 800 2rem/1.1 var(--titulo); font-variant-numeric: tabular-nums; }
+.tarjeta-cifra b { font: 600 2rem/1.1 var(--titulo); font-variant-numeric: tabular-nums; }
 .tarjeta-cifra span { color: var(--lapiz); font-size: 0.9rem; }
 .tarjeta-cifra.alerta { border-color: var(--rojo); background: var(--rojo-suave); }
 .tarjeta-cifra.alerta svg, .tarjeta-cifra.alerta b { color: var(--rojo); }
@@ -503,7 +503,7 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 .alumno-cifras { display: flex; gap: 1.2rem; }
 .alumno-cifras div { text-align: center; }
 .alumno-cifras dt { font-size: 0.75rem; color: var(--lapiz); }
-.alumno-cifras dd { font: 800 1.15rem/1.2 var(--titulo); }
+.alumno-cifras dd { font: 600 1.15rem/1.2 var(--titulo); }
 
 .filtros { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .velocidad { display: flex; gap: 0.5rem; align-items: center; color: var(--lapiz); }
@@ -547,13 +547,13 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 
 /* ================= Portada ================= */
 .portada { display: grid; gap: 1.4rem; align-content: center; }
-.portada-titulo { font: 800 clamp(2.5rem, 5.4vw, 4.3rem)/0.98 var(--titulo); letter-spacing: -0.035em; max-width: 12ch; }
+.portada-titulo { font: 600 clamp(2.1rem, 3.6vw, 3rem)/1.1 var(--titulo); letter-spacing: -0.01em; max-width: 16ch; }
 .portada-texto { color: var(--lapiz); font-size: 1.08rem; max-width: 46ch; }
 .demo {
   position: relative; max-width: 460px; padding: 1.4rem 1.4rem 2.2rem;
   background: var(--hoja) repeating-linear-gradient(var(--hoja) 0 33px, var(--cuadricula) 33px 34px);
   border: 1.5px solid var(--linea); border-radius: var(--radio-hoja); box-shadow: var(--sombra-hoja);
-  transform: rotate(-1.2deg); display: grid; gap: 0.6rem;
+  display: grid; gap: 0.6rem;
 }
 .demo::before { content: ""; position: absolute; left: 2.2rem; top: 0; bottom: 0; width: 1.5px; background: var(--rojo); opacity: 0.35; }
 .demo-burbuja {
@@ -571,15 +571,15 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
   display: grid; place-content: center; text-align: center; transform: rotate(-10deg);
   animation: sello 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 3s backwards;
 }
-.demo-nota b { font: 800 2.1rem/1 var(--titulo); }
+.demo-nota b { font: 600 2.1rem/1 var(--titulo); }
 .demo-nota span { font: 700 0.9rem/1 var(--titulo); margin-left: 0.1rem; }
 .demo-nota b, .demo-nota span { display: inline; }
 .demo-nota small { display: block; font-size: 0.66rem; font-weight: 700; margin-top: 0.15rem; }
 @keyframes sello { from { opacity: 0; transform: rotate(-24deg) scale(1.7); } to { opacity: 1; transform: rotate(-10deg) scale(1); } }
 .portada-lista { list-style: none; display: grid; gap: 0.75rem; margin-top: 0.6rem; }
-.portada-lista li { display: flex; gap: 0.75rem; align-items: center; color: var(--lapiz); }
-.portada-lista b { color: var(--grafito); }
-.portada-lista svg { flex: none; width: 2.2rem; height: 2.2rem; padding: 0.5rem; border-radius: 50%; background: var(--tinta-suave); color: var(--tinta-texto); }
+.portada-lista { gap: 0.5rem; }
+.portada-lista li { color: var(--lapiz); padding-left: 1.4rem; position: relative; }
+.portada-lista li::before { content: ""; position: absolute; left: 0.2rem; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 2px; background: var(--resaltador); }
 
 .entrada > .selector { width: 100%; }
 .entrada > .selector button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 0.45rem; }
@@ -651,9 +651,9 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 .tarjeta-cabeza .btn svg { width: 16px; height: 16px; }
 .sin-dato { color: var(--lapiz); }
 
-.tarjeta-racha { background: linear-gradient(160deg, var(--resaltador-suave), var(--hoja) 70%); }
+
 .racha-cifra { display: flex; align-items: center; gap: 0.4rem; }
-.racha-cifra b { font: 800 3.2rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.racha-cifra b { font: 600 3.2rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
 .fuego { font-size: 2.2rem; display: inline-block; animation: llama 2.4s ease-in-out infinite; transform-origin: bottom center; }
 @keyframes llama { 0%, 100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(4deg) scale(1.08); } }
 .tarjeta-racha > p { color: var(--lapiz); margin-top: -0.4rem; }
@@ -666,7 +666,7 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 .semana li.hoy i { border-color: var(--tinta); }
 
 .promedio { display: flex; align-items: baseline; gap: 0.2rem; }
-.promedio b { font: 800 3.4rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.promedio b { font: 600 3.4rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
 .promedio span { font: 700 1.2rem/1 var(--titulo); color: var(--lapiz); }
 .promedio.ok b { color: var(--verde); }
 .promedio.bajo b { color: var(--rojo); }
@@ -675,7 +675,7 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 
 .tarjeta-numeros { gap: 0.9rem !important; }
 .tarjeta-numeros > div { display: grid; grid-template-columns: 3.2rem 1fr; align-items: baseline; column-gap: 0.6rem; }
-.tarjeta-numeros b { font: 800 1.9rem/1 var(--titulo); color: var(--tinta-texto); grid-row: span 2; font-variant-numeric: tabular-nums; }
+.tarjeta-numeros b { font: 600 1.9rem/1 var(--titulo); color: var(--tinta-texto); grid-row: span 2; font-variant-numeric: tabular-nums; }
 .tarjeta-numeros span { font-weight: 600; }
 .tarjeta-numeros small { color: var(--lapiz); }
 
@@ -743,3 +743,16 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 .sugerencia svg { width: 20px; height: 20px; color: var(--tinta-texto); }
 .sugerencia span { color: var(--lapiz); font-size: 0.88rem; }
 @media (max-width: 700px) { .chat-inicio-opciones { grid-template-columns: 1fr; } .sugerencia span { display: none; } }
+
+/* ================= Calma: sin adornos al cargar ================= */
+/* Las animaciones quedan solo para responder a lo que hace la persona */
+.tarjeta-cifra, .caso, .alumno, .evento, .temas li, .avance-grid.entra > .hoja,
+.mis-materias li, .semana li.activo i, .grafico .punto, .entrada, .vacio-avance, .contador,
+.vacio.feliz svg { animation: none; }
+.alumno:hover { transform: none; }
+.mis-materias button:hover { transform: none; }
+.btn-tinta:hover:not(:disabled) { box-shadow: none; }
+.racha-cifra b { color: var(--grafito); }
+.sugerencias .opcion { font-size: 0.88rem; }
+.btn, .opcion, .nav button, .selector button, .filtro-cursos button, .campo label, .caso-form label { font-weight: 500; }
+.portada-titulo { max-width: 20ch; }
