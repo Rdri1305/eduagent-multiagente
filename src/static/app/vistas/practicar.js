@@ -1,7 +1,7 @@
 import { createExercise, requestHint, submitAttempt } from "../apiClient.js";
 import { icono } from "../iconos.js";
 import { interpretar } from "../interpretar.js";
-import { formatMarkdown } from "../markdown.js";
+import { formatInline, formatMarkdown } from "../markdown.js";
 import { toJpeg } from "../screenShare.js";
 import { escapeHtml, getState, setState, subscribe } from "../state.js";
 
@@ -151,9 +151,9 @@ export function initPracticar(el, { onNotify, onError }) {
         <span>Pistas <b>${ej.hints_given} de 3</b></span>
       </div>
       <div class="enunciado">${formatMarkdown(ej.statement)}</div>
-      ${ej.constraints?.length ? `<div><h3>Ten en cuenta</h3><ul class="condiciones">${ej.constraints.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul></div>` : ""}
+      ${ej.constraints?.length ? `<div><h3>Ten en cuenta</h3><ul class="condiciones">${ej.constraints.map((c) => `<li>${formatInline(c)}</li>`).join("")}</ul></div>` : ""}
       ${ejemplos ? `<div><h3>Ejemplos</h3><table><thead><tr><th>Entrada</th><th>Salida esperada</th></tr></thead><tbody>${ejemplos}</tbody></table></div>` : ""}
-      ${ej.teacher_note ? `<div class="comentario-profesor">${icono.docente}<div><b>Comentario de tu profesor</b><p>${escapeHtml(ej.teacher_note)}</p></div></div>` : ""}
+      ${ej.teacher_note ? `<div class="comentario-profesor">${icono.docente}<div><b>Comentario de tu profesor</b><p>${formatInline(ej.teacher_note)}</p></div></div>` : ""}
       <div class="zona-respuesta" ${activo ? "" : "hidden"}>
       <div class="campo">
         <label for="respuesta">Tu respuesta</label>
@@ -182,13 +182,13 @@ export function initPracticar(el, { onNotify, onError }) {
           </div>
         </div>
         <div class="diagnostico">
-          <p>${escapeHtml(ev.diagnostics.summary)}</p>
-          ${ev.diagnostics.failed_edge_cases?.length ? `<div><h3>Revisa esto</h3><ul>${ev.diagnostics.failed_edge_cases.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul></div>` : ""}
+          <p>${formatInline(ev.diagnostics.summary)}</p>
+          ${ev.diagnostics.failed_edge_cases?.length ? `<div><h3>Revisa esto</h3><ul>${ev.diagnostics.failed_edge_cases.map((f) => `<li>${formatInline(f)}</li>`).join("")}</ul></div>` : ""}
         </div>` : ""}
         ${pista ? `<div class="pista${pistaAnimada !== pista ? " entra" : ""}">
           <span class="nivel">${NIVEL_PISTA[pista.hint_level] || `Pista ${pista.hint_level}`}</span>
-          <p class="pregunta">${escapeHtml(pista.socratic_question)}</p>
-          <p>${escapeHtml(pista.pedagogical_tip)}</p>
+          <p class="pregunta">${formatInline(pista.socratic_question)}</p>
+          <p>${formatInline(pista.pedagogical_tip)}</p>
           ${pista.recommended_readings?.length ? `<p><b>Para repasar:</b> ${pista.recommended_readings.map(escapeHtml).join("; ")}</p>` : ""}
         </div>` : ""}
         ${ej.status === "ESCALATED" ? `<div class="aviso-profesor" style="grid-column:1/-1">Usaste los 3 intentos. Tu profesor ya puede ver este ejercicio para revisarlo contigo.</div>` : ""}
