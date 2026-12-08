@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" width="1280" height="960" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10" fill="none" stroke="#334155" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="1280" height="960" fill="#ffffff"/>
+  <text x="640" y="40" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">EduAgent: Diagrama de Casos de Uso</text>
+  <text x="640" y="66" text-anchor="middle" font-size="15" fill="#475569">Qué puede hacer cada actor con el sistema (CU-01 a CU-08)</text>
+
+  <rect x="250" y="90" width="790" height="790" rx="10" fill="#f8fafc" stroke="#4338ca" stroke-width="2.5"/>
+  <text x="645" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#1e1b4b">Sistema EduAgent</text>
+
+  <!-- Actores -->
+  <g stroke="#0f172a" stroke-width="3" fill="none">
+    <circle cx="125" cy="340" r="22" fill="#fff"/><path d="M125 362 V430 M85 385 H165 M125 430 L95 480 M125 430 L155 480"/>
+    <circle cx="1160" cy="230" r="22" fill="#fff"/><path d="M1160 252 V320 M1120 275 H1200 M1160 320 L1130 370 M1160 320 L1190 370"/>
+  </g>
+  <text x="125" y="512" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">Estudiante</text>
+  <text x="125" y="534" text-anchor="middle" font-size="13" fill="#475569">de cualquier materia</text>
+  <text x="1160" y="402" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">Docente</text>
+  <text x="1160" y="424" text-anchor="middle" font-size="13" fill="#475569">entra con código</text>
+
+  <!-- Estudiante -->
+  <g font-size="15" text-anchor="middle" fill="#0f172a">
+    <ellipse cx="420" cy="180" rx="150" ry="40" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/>
+    <text x="420" y="176" font-weight="700">CU-01 Crear sesión y</text><text x="420" y="196">generar ejercicio</text>
+    <ellipse cx="420" cy="290" rx="150" ry="40" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/>
+    <text x="420" y="286" font-weight="700">CU-02 Enviar respuesta</text><text x="420" y="306">(texto o foto) y recibir nota</text>
+    <ellipse cx="420" cy="400" rx="150" ry="40" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/>
+    <text x="420" y="396" font-weight="700">CU-03 Pedir pista</text><text x="420" y="416">(niveles 1 a 3)</text>
+    <ellipse cx="420" cy="510" rx="150" ry="40" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/>
+    <text x="420" y="506" font-weight="700">CU-06 Estudiar con</text><text x="420" y="526">el Asistente (chat)</text>
+    <ellipse cx="420" cy="620" rx="150" ry="40" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/>
+    <text x="420" y="626" font-weight="700">CU-07 Ver Mi avance</text>
+  </g>
+
+  <!-- Docente -->
+  <g font-size="15" text-anchor="middle" fill="#0f172a">
+    <ellipse cx="870" cy="180" rx="150" ry="40" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>
+    <text x="870" y="176" font-weight="700">CU-08 Acceder con código</text><text x="870" y="196">y registrar cursos</text>
+    <ellipse cx="870" cy="290" rx="150" ry="40" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>
+    <text x="870" y="286" font-weight="700">CU-04 Consultar avance</text><text x="870" y="306">y trazas de la IA</text>
+    <ellipse cx="870" cy="400" rx="150" ry="40" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>
+    <text x="870" y="396" font-weight="700">CU-05 Resolver</text><text x="870" y="416">ejercicio escalado</text>
+    <ellipse cx="870" cy="550" rx="150" ry="40" fill="#fee2e2" stroke="#b91c1c" stroke-width="2"/>
+    <text x="870" y="546" font-weight="700">Escalar al docente</text><text x="870" y="566">(3.er intento fallido)</text>
+  </g>
+
+  <!-- Incluidos -->
+  <g font-size="14" text-anchor="middle" fill="#0f172a">
+    <ellipse cx="420" cy="790" rx="150" ry="38" fill="#fff" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <text x="420" y="786" font-weight="700">Validar entrada</text><text x="420" y="805">(input_guard)</text>
+    <ellipse cx="870" cy="790" rx="150" ry="38" fill="#fff" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <text x="870" y="786" font-weight="700">Interpretar materia</text><text x="870" y="805">(corrige errores de tipeo)</text>
+  </g>
+
+  <!-- Asociaciones -->
+  <g stroke="#334155" stroke-width="1.8">
+    <line x1="160" y1="365" x2="285" y2="198"/>
+    <line x1="165" y1="375" x2="274" y2="300"/>
+    <line x1="168" y1="388" x2="270" y2="398"/>
+    <line x1="165" y1="400" x2="276" y2="498"/>
+    <line x1="160" y1="410" x2="290" y2="600"/>
+    <line x1="1120" y1="262" x2="1012" y2="194"/>
+    <line x1="1120" y1="278" x2="1020" y2="292"/>
+    <line x1="1122" y1="292" x2="1010" y2="392"/>
+  </g>
+
+  <!-- include / extend -->
+  <g stroke="#334155" stroke-width="1.6" stroke-dasharray="7 5" fill="none" marker-end="url(#a)">
+    <path d="M566 300 Q610 310 610 360 V720 Q610 760 552 772"/>
+    <path d="M570 180 Q650 180 650 240 V720 Q650 770 722 780"/>
+    <path d="M722 545 Q690 530 690 470 V340 Q690 300 572 294"/>
+    <path d="M870 510 V444"/>
+  </g>
+  <g font-size="13" fill="#475569" font-style="italic">
+    <text x="540" y="700">«include»</text>
+    <text x="660" y="700">«include»</text>
+    <text x="698" y="460">«extend»</text>
+    <text x="880" y="482">genera el caso</text>
+  </g>
+
+  <g font-size="13" fill="#475569" text-anchor="middle">
+    <text x="645" y="910">Actor secundario: el proveedor de IA (Gemini y, como respaldo, Groq) atiende CU-01, CU-02, CU-03 y CU-06.</text>
+    <text x="645" y="932">CU-01, 02, 03 y 06 pasan por «Validar entrada». Las fotos se procesan en memoria y no se guardan.</text>
+  </g>
+</svg>

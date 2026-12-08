@@ -13,9 +13,9 @@
   </g>
   <g text-anchor="middle" fill="#0f172a">
     <text x="120" y="334" font-size="19" font-weight="700">Estudiante</text>
-    <text x="120" y="357" font-size="14" fill="#475569">Practica Estructuras</text><text x="120" y="375" font-size="14" fill="#475569">de Datos</text>
+    <text x="120" y="357" font-size="14" fill="#475569">Estudia cualquier</text><text x="120" y="375" font-size="14" fill="#475569">materia</text>
     <text x="120" y="594" font-size="19" font-weight="700">Docente</text>
-    <text x="120" y="617" font-size="14" fill="#475569">Revisa a quienes</text><text x="120" y="635" font-size="14" fill="#475569">necesitan ayuda</text>
+    <text x="120" y="617" font-size="14" fill="#475569">Entra con un código y</text><text x="120" y="635" font-size="14" fill="#475569">ve a los alumnos de sus cursos</text>
   </g>
 
   <!-- Sistema -->
@@ -23,27 +23,32 @@
   <g text-anchor="middle">
     <text x="640" y="218" font-size="15" fill="#4338ca">«sistema»</text>
     <text x="640" y="252" font-size="28" font-weight="700" fill="#1e1b4b">EduAgent</text>
-    <text x="640" y="290" font-size="16" fill="#1e293b">Genera ejercicios, evalúa las</text>
-    <text x="640" y="312" font-size="16" fill="#1e293b">respuestas y da pistas sin</text>
-    <text x="640" y="334" font-size="16" fill="#1e293b">revelar la solución</text>
-    <text x="640" y="376" font-size="15" fill="#475569">Interfaz web + API REST (FastAPI)</text>
+    <text x="640" y="288" font-size="16" fill="#1e293b">Tutor por chat, ejercicios con</text>
+    <text x="640" y="310" font-size="16" fill="#1e293b">nota sobre 20 y pistas sin</text>
+    <text x="640" y="332" font-size="16" fill="#1e293b">revelar la solución</text>
+    <text x="640" y="370" font-size="15" fill="#475569">Interfaz web + API REST (FastAPI)</text>
+    <text x="640" y="392" font-size="15" fill="#475569">Orquestador + 5 subagentes de IA</text>
   </g>
   <path d="M545 465 V540 A95 17 0 0 0 735 540 V465" fill="#fff" stroke="#4338ca" stroke-width="2"/>
   <ellipse cx="640" cy="465" rx="95" ry="17" fill="#fff" stroke="#4338ca" stroke-width="2"/>
-  <text x="640" y="515" text-anchor="middle" font-size="17" font-weight="700" fill="#1e1b4b">SQLite</text>
-  <text x="640" y="537" text-anchor="middle" font-size="13" fill="#475569">datos y trazas</text>
+  <text x="640" y="508" text-anchor="middle" font-size="17" font-weight="700" fill="#1e1b4b">SQLite</text>
+  <text x="640" y="528" text-anchor="middle" font-size="13" fill="#475569">cuentas, cursos,</text>
+  <text x="640" y="545" text-anchor="middle" font-size="13" fill="#475569">ejercicios y trazas</text>
   <text x="640" y="584" text-anchor="middle" font-size="13" fill="#475569">Base de datos interna, en un archivo local</text>
 
   <!-- Externos -->
   <g>
     <rect x="1010" y="180" width="230" height="130" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
-    <rect x="1010" y="440" width="230" height="150" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+    <rect x="1010" y="430" width="230" height="180" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
   </g>
   <g text-anchor="middle">
     <text x="1125" y="210" font-size="14" fill="#475569">«sistema externo»</text><text x="1125" y="240" font-size="20" font-weight="700" fill="#0f172a">Google Gemini API</text>
-    <text x="1125" y="267" font-size="14" fill="#475569">Modelo de IA principal</text><text x="1125" y="288" font-size="14" fill="#475569">(gemini-3.5-flash-lite)</text>
-    <text x="1125" y="470" font-size="14" fill="#475569">«sistema externo»</text><text x="1125" y="500" font-size="20" font-weight="700" fill="#0f172a">Groq API</text>
-    <text x="1125" y="527" font-size="14" fill="#475569">Modelo de respaldo</text><text x="1125" y="548" font-size="14" fill="#475569">(gpt-oss-120b) y detector</text><text x="1125" y="569" font-size="14" fill="#475569">de ataques al prompt</text>
+    <text x="1125" y="267" font-size="14" fill="#475569">Modelo principal (texto y fotos)</text><text x="1125" y="288" font-size="14" fill="#475569">(gemini-3.5-flash-lite)</text>
+    <text x="1125" y="460" font-size="14" fill="#475569">«sistema externo»</text><text x="1125" y="490" font-size="20" font-weight="700" fill="#0f172a">Groq API</text>
+    <text x="1125" y="517" font-size="14" fill="#475569">Respaldo si Gemini falla</text>
+    <text x="1125" y="538" font-size="14" fill="#475569">(gpt-oss-120b; fotos con</text>
+    <text x="1125" y="559" font-size="14" fill="#475569">qwen3.8-27b) y detector</text>
+    <text x="1125" y="580" font-size="14" fill="#475569">de ataques (prompt-guard)</text>
   </g>
 
   <!-- Relaciones -->
@@ -51,10 +56,10 @@
     <path d="M190 245 H466"/><path d="M190 505 H466"/><path d="M810 245 H1006"/><path d="M810 515 H1006"/>
   </g>
   <g text-anchor="middle" font-size="15" fill="#0f172a">
-    <text x="328" y="212">Pide ejercicios y pistas,</text><text x="328" y="232">envía su código</text><text x="328" y="266" font-size="13" fill="#475569">[HTTP / JSON]</text>
-    <text x="328" y="472">Consulta métricas y resuelve</text><text x="328" y="492">casos escalados</text><text x="328" y="526" font-size="13" fill="#475569">[HTTP / JSON]</text>
-    <text x="908" y="212">Pide generar, evaluar</text><text x="908" y="232">y dar pistas</text><text x="908" y="266" font-size="13" fill="#475569">[HTTPS / JSON]</text>
-    <text x="908" y="462">Si Gemini falla, y para</text><text x="908" y="482">revisar lo que envía</text><text x="908" y="502">el estudiante</text><text x="908" y="536" font-size="13" fill="#475569">[HTTPS / JSON]</text>
+    <text x="328" y="192">Chatea con el tutor, pide</text><text x="328" y="212">ejercicios y pistas, envía</text><text x="328" y="232">respuestas (texto o foto)</text><text x="328" y="266" font-size="13" fill="#475569">[HTTP / JSON]</text>
+    <text x="328" y="452">Registra sus cursos, revisa</text><text x="328" y="472">casos escalados y la</text><text x="328" y="492">actividad de la IA</text><text x="328" y="526" font-size="13" fill="#475569">[HTTP / JSON + token]</text>
+    <text x="908" y="192">Genera y corrige ejercicios,</text><text x="908" y="212">da pistas, conversa y</text><text x="908" y="232">lee fotos de la hoja</text><text x="908" y="266" font-size="13" fill="#475569">[HTTPS / JSON]</text>
+    <text x="908" y="462">Si Gemini falla, y para</text><text x="908" y="482">revisar si lo que envía</text><text x="908" y="502">el alumno es un ataque</text><text x="908" y="536" font-size="13" fill="#475569">[HTTPS / JSON]</text>
   </g>
   <text x="640" y="680" text-anchor="middle" font-size="14" fill="#475569">Leyenda: persona = actor · azul = nuestro sistema · gris = servicio externo · flecha = quién inicia la comunicación</text>
 </svg>
