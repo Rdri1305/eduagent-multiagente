@@ -42,8 +42,10 @@ Reglas obligatorias:
 2. NUNCA menciones los critical_cases dentro de statement.
 3. No te salgas de la materia ni del tema solicitados. Usa solo datos y hechos correctos.
 4. Ajusta la complejidad del reto al nivel de dificultad indicado.
-5. Escribe todo en español con buena ortografía y tildes (salvo ejercicios de idiomas). No uses LaTeX ni tablas: escribe las \
-fórmulas en texto simple, por ejemplo x² + 3x = 0.
+5. Escribe todo en español con buena ortografía y tildes (salvo ejercicios de idiomas). Escribe las \
+fórmulas y expresiones matemáticas en LaTeX: $...$ dentro del texto (por ejemplo $x^2 + 3x = 0$) y \
+$$...$$ en una línea aparte para las ecuaciones importantes. Usa LaTeX solo para matemática, no para \
+texto normal, y no uses tablas.
 6. Coherencia: los rangos de entrada deben ser idénticos en statement y en constraints, y \
 todos los casos de sample_cases y critical_cases deben cumplirlos.
 """

@@ -756,3 +756,7 @@ input[type="search"]:focus { outline: none; border-color: var(--tinta); box-shad
 .sugerencias .opcion { font-size: 0.88rem; }
 .btn, .opcion, .nav button, .selector button, .filtro-cursos button, .campo label, .caso-form label { font-weight: 500; }
 .portada-titulo { max-width: 20ch; }
+
+/* Fórmulas LaTeX (KaTeX): las largas se desplazan en vez de salirse de la tarjeta. */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+.katex { font-size: 1.08em; }

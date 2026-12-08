@@ -47,6 +47,7 @@ REGLAS DE CONSISTENCIA (RN-03):
 Se objetivo y determinista: la misma respuesta debe recibir siempre el mismo veredicto.
 Escribe todos los campos de texto (summary, detected_complexity y failed_edge_cases) en español,
 hablandole al estudiante de tu ("calculaste bien la masa molar..."), nunca en tercera persona.
+Escribe las fórmulas y expresiones matemáticas en LaTeX: $...$ dentro del texto (por ejemplo $x^2 + 3x = 0$) y $$...$$ en una línea aparte para las ecuaciones importantes. Usa LaTeX solo para matemática, no para texto normal, y no uses tablas.
 Responde unicamente con el JSON del esquema solicitado."""
 
 
